@@ -28,6 +28,7 @@ import { type ClientTransaction, PrismaService } from '../../commun/prisma/prism
 import { dateDuJour, Horloge } from '../../commun/temps/horloge.js';
 import type { Meteo, Prisma, StatutProjet } from '../../generated/prisma/client.js';
 import { ActionsService } from '../actions/actions.service.js';
+import { HistoriqueService } from '../historique/historique.service.js';
 import { EVENEMENT_PROJET_MIS_A_JOUR, type ProjetMisAJour } from './projets.evenements.js';
 import {
   type ContexteLecture,
@@ -91,6 +92,7 @@ export class ProjetsService {
     private readonly horloge: Horloge,
     private readonly actions: ActionsService,
     private readonly evenements: EventEmitter2,
+    private readonly historique: HistoriqueService,
   ) {}
 
   /**
@@ -184,11 +186,12 @@ export class ProjetsService {
       include: INCLURE_DETAIL,
     });
     if (!projet) throw introuvable(`Le projet ${code} n'existe pas.`);
-    const [contexte, derniereReunion] = await Promise.all([
+    const [contexte, derniereReunion, reperes] = await Promise.all([
       this.contexte(role, [projet.id]),
       this.valeursDerniereReunion(projet.id),
+      this.historique.reperesFiche(projet.id),
     ]);
-    return versProjetDetail(projet, contexte, derniereReunion);
+    return versProjetDetail(projet, contexte, derniereReunion, reperes);
   }
 
   /** Photo du projet à la dernière réunion clôturée (lecture seule, module réunions). */

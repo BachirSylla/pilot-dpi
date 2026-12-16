@@ -20,7 +20,12 @@ import { Alert } from '../../../components/ui/alert.tsx';
 import { Badge } from '../../../components/ui/badge.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { Card } from '../../../components/ui/card.tsx';
-import { formaterDate, formaterMontant, formaterRelatif } from '../../../lib/formats.ts';
+import {
+  formaterDate,
+  formaterJourRelatif,
+  formaterMontant,
+  formaterRelatif,
+} from '../../../lib/formats.ts';
 import { cn } from '../../../lib/utils.ts';
 import { useMoi } from '../../auth/api.ts';
 import { usePeut } from '../../auth/usePeut.ts';
@@ -96,11 +101,18 @@ export default function FicheProjet() {
         <div className="flex flex-wrap items-center gap-2">
           <PlaqueCode code={p.code} taille="m" />
           <BadgeStatut statut={p.statut} />
-          <ChangementMeteo avant={avant?.meteo ?? null} apres={p.meteo} />
+          <ChangementMeteo
+            avant={avant?.meteo ?? null}
+            apres={p.meteo}
+            suffixe={
+              p.meteo && p.meteoDepuis ? `depuis ${formaterJourRelatif(p.meteoDepuis)}` : undefined
+            }
+          />
           {p.nouveau && <Badge variante="nouveau">Nouveau</Badge>}
           <IndicateurFiche anomalies={p.anomalies} ficheAJour={p.ficheAJour} />
           <span className="text-xs text-texte-doux">
             Mis à jour {formaterRelatif(p.derniereMiseAJour)}
+            {p.derniereMiseAJourPar && ` par ${nomComplet(p.derniereMiseAJourPar)}`}
           </span>
         </div>
         <div className="flex flex-wrap items-start justify-between gap-4">

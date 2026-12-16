@@ -16,7 +16,7 @@ export function BadgeMeteo({
   className,
 }: {
   meteo: Meteo | null;
-  suffixe?: string;
+  suffixe?: string | undefined;
   className?: string;
 }) {
   if (!meteo) {
@@ -54,14 +54,17 @@ export function BadgeMeteo({
 export function ChangementMeteo({
   avant,
   apres,
+  suffixe,
   className,
 }: {
   avant: Meteo | null;
   apres: Meteo | null;
+  /** Ex. « depuis le 3 déc. 2026 » */
+  suffixe?: string | undefined;
   className?: string;
 }) {
   if (!avant || !apres || avant === apres)
-    return <BadgeMeteo meteo={apres} className={className} />;
+    return <BadgeMeteo meteo={apres} suffixe={suffixe} className={className} />;
   return (
     <span
       className={cn(
@@ -80,6 +83,7 @@ export function ChangementMeteo({
         <PictoMeteo meteo={apres} decoratif />
         {LIBELLES_METEO[apres]}
       </span>
+      {suffixe && ` ${suffixe}`}
     </span>
   );
 }

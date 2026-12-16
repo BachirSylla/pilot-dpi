@@ -21,6 +21,14 @@ export function formaterDate(iso: string | null | undefined): string {
   return formatDate.format(date);
 }
 
+/** « aujourd’hui », « hier » ou « le 3 déc. 2026 » (jour à Dakar). */
+export function formaterJourRelatif(iso: string, maintenant = new Date()): string {
+  const jour = dateDuJourIso(0, new Date(iso));
+  if (jour === dateDuJourIso(0, maintenant)) return 'aujourd’hui';
+  if (jour === dateDuJourIso(-1, maintenant)) return 'hier';
+  return `le ${formaterDate(iso)}`;
+}
+
 const relatif = new Intl.RelativeTimeFormat('fr-FR', { numeric: 'auto' });
 
 /** « il y a 3 jours », « il y a 5 minutes ». */

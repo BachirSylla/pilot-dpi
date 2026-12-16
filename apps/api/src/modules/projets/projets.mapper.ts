@@ -156,9 +156,14 @@ export function versProjetDetail(
   p: ProjetAvecDetail,
   contexte: ContexteLecture,
   derniereReunion: ValeursDerniereReunion | null,
+  reperes: Pick<ProjetDetail, 'meteoDepuis' | 'derniereMiseAJourPar'> = {
+    meteoDepuis: null,
+    derniereMiseAJourPar: null,
+  },
 ): ProjetDetail {
   return {
     ...versProjetResume(p, contexte),
+    ...reperes,
     description: p.description,
     dateFinReelle: jour(p.dateFinReelle),
     chargeEstimeeJH: nombre(p.chargeEstimeeJH),

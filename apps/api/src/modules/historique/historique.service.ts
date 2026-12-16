@@ -45,6 +45,44 @@ export class HistoriqueService {
     private readonly horloge: Horloge,
   ) {}
 
+  /**
+   * Repères de l'en-tête de la fiche, lus dans l'historique (sans colonne dédiée) :
+   * depuis quand la météo a sa valeur actuelle, et qui a validé la fiche en dernier.
+   */
+  async reperesFiche(projetId: string): Promise<{
+    meteoDepuis: string | null;
+    derniereMiseAJourPar: { id: string; prenom: string; nom: string } | null;
+  }> {
+    const auteur = { select: { id: true, prenom: true, nom: true } } as const;
+    const [meteo, creation, validation] = await Promise.all([
+      this.prisma.historique.findFirst({
+        where: { entite: 'projets', entiteId: projetId, operation: 'MODIFICATION', champ: 'meteo' },
+        orderBy: [{ dateModification: 'desc' }, { id: 'desc' }],
+        select: { dateModification: true },
+      }),
+      this.prisma.historique.findFirst({
+        where: { entite: 'projets', entiteId: projetId, operation: 'CREATION' },
+        select: { dateModification: true },
+      }),
+      this.prisma.historique.findFirst({
+        where: {
+          entite: 'projets',
+          entiteId: projetId,
+          operation: 'MODIFICATION',
+          champ: CHAMP_VALIDATION_FICHE,
+        },
+        orderBy: [{ dateModification: 'desc' }, { id: 'desc' }],
+        select: { auteur },
+      }),
+    ]);
+    // Sans changement de météo depuis la création, elle date de la création du projet
+    const depuis = meteo?.dateModification ?? creation?.dateModification ?? null;
+    return {
+      meteoDepuis: depuis?.toISOString() ?? null,
+      derniereMiseAJourPar: validation?.auteur ?? null,
+    };
+  }
+
   async duProjet(code: string, role: Role): Promise<HistoriqueProjet> {
     const projet = await this.prisma.projet.findUnique({
       where: { code: code.toUpperCase() },

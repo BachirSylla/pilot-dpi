@@ -342,4 +342,8 @@ export interface ProjetDetail extends ProjetResume {
   blocagesOuverts: BlocageDetail[];
   actionsOuvertes: ActionResume[];
   derniereReunion: ValeursDerniereReunion | null;
+  /** Depuis quand la météo a sa valeur actuelle (lu dans l'historique) : « Rouge depuis le … » */
+  meteoDepuis: string | null;
+  /** Auteur de la dernière validation de la fiche : « Mis à jour il y a … par Prénom NOM » */
+  derniereMiseAJourPar: { id: string; prenom: string; nom: string } | null;
 }

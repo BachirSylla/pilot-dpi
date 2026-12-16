@@ -6,5 +6,6 @@ import { HistoriqueService } from './historique.service.js';
 @Module({
   controllers: [HistoriqueController],
   providers: [HistoriqueService],
+  exports: [HistoriqueService],
 })
 export class HistoriqueModule {}

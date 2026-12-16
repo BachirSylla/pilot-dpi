@@ -32,6 +32,8 @@ const projet = (surcharge: Partial<ProjetDetail> = {}): ProjetDetail => ({
   risques: [],
   blocagesOuverts: [],
   actionsOuvertes: [],
+  meteoDepuis: '2026-12-03T09:00:00.000Z',
+  derniereMiseAJourPar: { id: MOI.id, prenom: 'Mariama', nom: 'Diouf' },
   derniereReunion: {
     reunionNumero: 23,
     reunionDate: '2026-12-04T09:00:00.000Z',
@@ -183,6 +185,15 @@ describe('Mise à jour de la fiche (F2)', () => {
     expect(await screen.findByRole('heading', { name: 'SIGNA BANQUE-A' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Mettre à jour/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Informations' })).not.toBeInTheDocument();
+  });
+});
+
+describe('En-tête de la fiche', () => {
+  it('dit depuis quand la météo est la même et qui a mis la fiche à jour', async () => {
+    simulerApi(routesDeBase(projet()));
+    rendreRoute('/projets/P002');
+    expect(await screen.findByText(/Vert depuis le 3 déc\. 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Mis à jour .* par Mariama DIOUF/)).toBeInTheDocument();
   });
 });
 

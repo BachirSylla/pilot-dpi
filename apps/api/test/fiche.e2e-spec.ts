@@ -136,6 +136,16 @@ describe('Mise à jour d’un projet et historique', () => {
         .expect(200);
     });
 
+    it('en-tête : météo « depuis » la création et dernière mise à jour par son auteur (historique)', async () => {
+      const p1 = (await awa.get('/api/v1/projets/P001').expect(200)).body as ProjetDetail;
+      // Météo restée verte : elle date de la création du projet
+      const ecart = Math.abs(Date.parse(p1.meteoDepuis!) - Date.parse(p1.createdAt));
+      expect(ecart).toBeLessThan(1000);
+      expect(p1.derniereMiseAJourPar).toEqual({ id: idAwa, prenom: 'Awa', nom: 'Diallo' });
+      const p2 = (await moussa.get('/api/v1/projets/P002').expect(200)).body as ProjetDetail;
+      expect(p2.derniereMiseAJourPar).toMatchObject({ id: idCoordinateur, prenom: 'Mariama' });
+    });
+
     it('RG-07 : un passage au rouge sans action ouverte est refusé avec un message clair', async () => {
       const reponse = await awa
         .put('/api/v1/projets/P001/fiche')
@@ -154,6 +164,7 @@ describe('Mise à jour d’un projet et historique', () => {
     });
 
     it('RG-07 : l’action créée sur place rend le passage au rouge possible', async () => {
+      const avantRouge = Date.now();
       const fiche = (
         await awa
           .put('/api/v1/projets/P001/fiche')
@@ -172,6 +183,8 @@ describe('Mise à jour d’un projet et historique', () => {
           .expect(200)
       ).body as ProjetDetail;
       expect(fiche.meteo).toBe('ROUGE');
+      // « Rouge depuis le … » : date du passage au rouge, lue dans l'historique
+      expect(new Date(fiche.meteoDepuis!).getTime()).toBeGreaterThanOrEqual(avantRouge - 1000);
       expect(fiche.actionsOuvertes).toEqual([
         expect.objectContaining({
           libelle: 'Relancer l’équipe infrastructure',
