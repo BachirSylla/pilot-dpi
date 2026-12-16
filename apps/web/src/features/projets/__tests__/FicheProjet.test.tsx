@@ -17,7 +17,7 @@ const projet = (surcharge: Partial<ProjetDetail> = {}): ProjetDetail => ({
   dateDebut: '2026-01-05',
   dateFinPrevue: '2027-03-15',
   derniereMiseAJour: '2026-12-01T10:00:00.000Z',
-  responsables: [{ id: MOI.id, prenom: 'Mariama', nom: 'Diouf', principal: true }],
+  responsables: [{ id: MOI.id, prenom: 'Mariama', nom: 'Diouf', principal: true, actif: true }],
   ficheAJour: false,
   anomalies: [],
   depuisDerniereReunion: { avancement: 80, meteo: 'VERT', dateFinPrevue: '2027-03-15' },
@@ -178,7 +178,11 @@ describe('Mise à jour de la fiche (F2)', () => {
   it('un responsable qui n’est pas sur le projet ne voit pas « Mettre à jour »', async () => {
     simulerApi(
       routesDeBase(
-        projet({ responsables: [{ id: 'autre', prenom: 'Awa', nom: 'Diallo', principal: true }] }),
+        projet({
+          responsables: [
+            { id: 'autre', prenom: 'Awa', nom: 'Diallo', principal: true, actif: true },
+          ],
+        }),
       ),
     );
     rendreRoute('/projets/P002');

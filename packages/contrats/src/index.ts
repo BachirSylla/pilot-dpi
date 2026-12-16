@@ -11,6 +11,7 @@ export * from './libelles.js';
 export * from './pagination.js';
 export * from './parametres.js';
 export * from './projets.js';
+export * from './reunions.js';
 export * from './sante.js';
 export * from './suivi.js';
 export * from './texte.js';

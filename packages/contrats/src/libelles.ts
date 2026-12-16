@@ -2,12 +2,14 @@ import type {
   CategorieBlocage,
   Meteo,
   NiveauRisque,
+  Presence,
   Priorite,
   Role,
   StatutAction,
   StatutBlocage,
   StatutJalon,
   StatutProjet,
+  StatutReunion,
   StatutRisque,
 } from './enums.js';
 
@@ -76,4 +78,17 @@ export const LIBELLES_STATUT_ACTION: Record<StatutAction, string> = {
   EN_COURS: 'En cours',
   FAITE: 'Faite',
   ANNULEE: 'Annulée',
+};
+
+export const LIBELLES_STATUT_REUNION: Record<StatutReunion, string> = {
+  PLANIFIEE: 'Planifiée',
+  EN_COURS: 'En cours',
+  CLOTUREE: 'Clôturée',
+  ANNULEE: 'Annulée',
+};
+
+export const LIBELLES_PRESENCE: Record<Presence, string> = {
+  PRESENT: 'Présent',
+  ABSENT: 'Absent',
+  EXCUSE: 'Excusé',
 };

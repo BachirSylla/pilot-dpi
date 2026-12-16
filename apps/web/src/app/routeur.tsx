@@ -10,7 +10,10 @@ const Accueil = lazy(() => import('../features/accueil/pages/Accueil.tsx'));
 const ListeProjets = lazy(() => import('../features/projets/pages/ListeProjets.tsx'));
 const FicheProjet = lazy(() => import('../features/projets/pages/FicheProjet.tsx'));
 const ImportProjets = lazy(() => import('../features/import-export/pages/ImportProjets.tsx'));
-const AVenir = lazy(() => import('../features/accueil/pages/AVenir.tsx'));
+const Reunions = lazy(() => import('../features/reunions/pages/Reunions.tsx'));
+const EcranReunion = lazy(() => import('../features/reunions/pages/EcranReunion.tsx'));
+const Utilisateurs = lazy(() => import('../features/utilisateurs/pages/Utilisateurs.tsx'));
+const MesActions = lazy(() => import('../features/actions/pages/MesActions.tsx'));
 
 export const routes: RouteObject[] = [
   { path: '/connexion', element: <Connexion /> },
@@ -19,6 +22,15 @@ export const routes: RouteObject[] = [
     element: (
       <RouteProtegee>
         <ChangerMotDePasse />
+      </RouteProtegee>
+    ),
+  },
+  {
+    // Écran de réunion : plein écran, sans la navigation, toujours sombre
+    path: '/reunions/:numero/seance',
+    element: (
+      <RouteProtegee>
+        <EcranReunion />
       </RouteProtegee>
     ),
   },
@@ -32,9 +44,17 @@ export const routes: RouteObject[] = [
       { index: true, element: <Accueil /> },
       { path: 'projets', element: <ListeProjets /> },
       { path: 'projets/:code', element: <FicheProjet /> },
-      { path: 'reunions', element: <AVenir titre="Réunions" etape="3" /> },
-      { path: 'mes-actions', element: <AVenir titre="Mes actions" etape="3" /> },
+      { path: 'reunions', element: <Reunions /> },
+      { path: 'mes-actions', element: <MesActions /> },
       { path: 'mot-de-passe', element: <ChangerMotDePasse /> },
+      {
+        path: 'administration/utilisateurs',
+        element: (
+          <RouteProtegee roles={['COORDINATEUR']}>
+            <Utilisateurs />
+          </RouteProtegee>
+        ),
+      },
       {
         path: 'administration',
         element: (

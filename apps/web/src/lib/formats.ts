@@ -29,6 +29,48 @@ export function formaterJourRelatif(iso: string, maintenant = new Date()): strin
   return `le ${formaterDate(iso)}`;
 }
 
+const formatJourMois = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: FUSEAU,
+});
+
+/** « 15 avr. » dans l'année en cours, « 15 avr. 2027 » sinon (projection, listes courtes). */
+export function formaterDateCourte(
+  iso: string | null | undefined,
+  maintenant = new Date(),
+): string {
+  if (!iso) return '—';
+  const date = iso.length === 10 ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
+  const annee = (d: Date) =>
+    new Intl.DateTimeFormat('fr-FR', { year: 'numeric', timeZone: FUSEAU }).format(d);
+  return annee(date) === annee(maintenant) ? formatJourMois.format(date) : formatDate.format(date);
+}
+
+const formatJourSemaine = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: FUSEAU,
+});
+const formatHeure = new Intl.DateTimeFormat('fr-FR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: FUSEAU,
+});
+
+/** Horodatage → « jeu. 18 déc. · 10 h 00 » (date et heure d'une réunion, à Dakar). */
+export function formaterDateHeure(iso: string): string {
+  const date = new Date(iso);
+  const heure = formatHeure.format(date).replace(':', `${ESPACE_INSECABLE}h${ESPACE_INSECABLE}`);
+  return `${formatJourSemaine.format(date)} · ${heure}`;
+}
+
+/** Nombre de jours entre deux dates `AAAA-MM-JJ` (b − a). */
+export function joursEntre(a: string, b: string): number {
+  return Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+}
+
 const relatif = new Intl.RelativeTimeFormat('fr-FR', { numeric: 'auto' });
 
 /** « il y a 3 jours », « il y a 5 minutes ». */

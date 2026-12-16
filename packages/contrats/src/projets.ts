@@ -52,12 +52,17 @@ export interface EtatFiche {
   dateFinPrevue: string | null;
   clientId: string | null;
   aUnResponsablePrincipal: boolean;
+  /** Le responsable principal a un compte actif (faux s'il a été désactivé). */
+  principalActif: boolean;
 }
 
 /** Ce qu'il reste à compléter sur une fiche (après un import, par exemple). */
 export function anomaliesFiche(fiche: EtatFiche): CodeAnomalieFiche[] {
   const anomalies: CodeAnomalieFiche[] = [];
-  if (!fiche.aUnResponsablePrincipal) anomalies.push('RESPONSABLE_A_DESIGNER');
+  // RG-15 : un projet en cours de vie dont le principal est désactivé est à réattribuer
+  if (!fiche.aUnResponsablePrincipal || (fiche.statut !== 'TERMINE' && !fiche.principalActif)) {
+    anomalies.push('RESPONSABLE_A_DESIGNER');
+  }
   if (!fiche.dateDebut || !fiche.dateFinPrevue) anomalies.push('DATES_A_RENSEIGNER');
   if (!fiche.clientId) anomalies.push('CLIENT_A_RENSEIGNER');
   if (STATUTS_AVEC_METEO.includes(fiche.statut) && !fiche.meteo) {
@@ -215,11 +220,16 @@ export const ModifierProjetSchema = z
   .partial();
 export type ModifierProjet = z.infer<typeof ModifierProjetSchema>;
 
-/** Responsables d'un projet, fixés par le coordinateur (RG-04 : un seul principal). */
+/**
+ * Responsables d'un projet, fixés par le coordinateur (RG-04 : un seul principal).
+ * Un membre désigné devient responsable (RG-13). `actionsATransferer` : actions ouvertes
+ * des personnes retirées, confiées au responsable principal dans la même transaction (RG-14).
+ */
 export const ResponsablesProjetSchema = z
   .object({
     responsablePrincipalId: z.uuid('Choisissez le responsable principal.'),
     coResponsableIds: z.array(z.uuid()).max(10).default([]),
+    actionsATransferer: z.array(z.uuid()).max(200).default([]),
   })
   .refine((r) => !r.coResponsableIds.includes(r.responsablePrincipalId), {
     path: ['coResponsableIds'],
@@ -280,7 +290,37 @@ export interface ResponsableProjet {
   prenom: string;
   nom: string;
   principal: boolean;
+  /** Faux si le compte a été désactivé (RG-15) */
+  actif: boolean;
 }
+
+// -----------------------------------------------------------------------------
+// Désactivation d'un utilisateur : ce qu'il porte, et sa réaffectation (RG-15)
+// -----------------------------------------------------------------------------
+
+export interface ResponsabilitesUtilisateur {
+  projets: { code: string; nom: string; statut: StatutProjet; principal: boolean }[];
+  actions: {
+    id: string;
+    libelle: string;
+    echeance: string;
+    projet: { code: string; nom: string } | null;
+  }[];
+}
+
+export const DesactivationSchema = z.object({
+  /** Remplaçant sur chaque projet ; un projet absent de la liste reste tel quel. */
+  projets: z
+    .array(z.object({ code: z.string().min(1), remplacantId: z.uuid() }))
+    .max(200)
+    .default([]),
+  /** Nouveau responsable de chaque action ouverte ; une action absente reste à son nom. */
+  actions: z
+    .array(z.object({ id: z.uuid(), responsableId: z.uuid() }))
+    .max(500)
+    .default([]),
+});
+export type Desactivation = z.infer<typeof DesactivationSchema>;
 
 /** Ce qui est comparé d'une réunion à l'autre (vue v_delta_projets). */
 export interface PhotoProjet {

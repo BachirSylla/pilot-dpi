@@ -18,6 +18,7 @@ export function BarreAvancement({
   libelle,
   precision,
   disposition = 'empilee',
+  avecChiffres = true,
   className,
 }: {
   valeur: number;
@@ -26,6 +27,8 @@ export function BarreAvancement({
   /** Texte après l'écart, ex. « depuis la n° 23 ». */
   precision?: string;
   disposition?: 'empilee' | 'ligne';
+  /** Faux quand les chiffres sont affichés à part, en grand (écran de réunion) */
+  avecChiffres?: boolean;
   className?: string;
 }) {
   const v = borne(valeur);
@@ -97,6 +100,7 @@ export function BarreAvancement({
     </span>
   );
 
+  if (!avecChiffres) return <div className={cn('py-1', className)}>{barre}</div>;
   if (disposition === 'ligne') {
     return (
       <div className={cn('flex min-w-32 items-center gap-3', className)}>

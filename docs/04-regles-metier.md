@@ -20,6 +20,9 @@ Chaque règle porte un identifiant (`RG-xx`) à citer dans les tests (`it('RG-03
 | RG-10 | Un projet présent dans une réunion clôturée ne se supprime pas | Base (clé étrangère) |
 | RG-11 | Le code projet (`P001`…) est attribué par `prochain_code_projet()` et ne change jamais. Après un import : `recaler_code_projet()`. | Base |
 | RG-12 | Budget : lu et modifié par le `COORDINATEUR` uniquement, retiré des réponses API pour les autres rôles | API |
+| RG-13 | Seul un `RESPONSABLE` ou un `COORDINATEUR` est responsable principal ou co-responsable d'un projet. Quand le coordinateur désigne un `MEMBRE` (création, changement de responsables, remplacement à la désactivation, import), l'interface l'avertit (« X deviendra responsable ») et l'API le passe `RESPONSABLE` **dans la même transaction** que le rattachement. Le rattachement est historisé par le trigger (`projet_responsables`) ; le changement de rôle est tracé dans le journal de l'API, car la table `utilisateurs` n'est pas historisée (elle contient l'empreinte du mot de passe). Jamais de rétrogradation automatique ; repasser `MEMBRE` une personne encore responsable d'un projet est refusé. | API + Web |
+| RG-14 | Quand le coordinateur remplace le responsable principal ou retire un co-responsable, l'interface propose de transférer au **responsable principal** les actions ouvertes de la personne retirée sur ce projet (liste à cocher, cochées par défaut). Le transfert se fait dans la même transaction que le changement de responsables ; une action qui n'est pas une action ouverte d'une personne retirée, sur ce projet, est refusée et rien n'est écrit. | API + Web |
+| RG-15 | Avant de désactiver un utilisateur, l'interface montre ses projets (principal ou co) et ses actions ouvertes et propose un remplaçant pour chacun ; une action d'un projet suit par défaut le remplaçant de ce projet. Réaffectations et désactivation se font en une transaction. Ce qui n'est pas réaffecté reste au nom de la personne. Un projet non terminé dont le responsable principal est absent **ou désactivé** apparaît dans les anomalies « responsable à désigner » (D37). | API + Web |
 
 **Fiche à jour.** Une fiche est « à jour pour la prochaine réunion » si `derniereMiseAJour` est postérieure à `clotureeAt` de la dernière réunion clôturée. S'il n'y a encore aucune réunion clôturée, il suffit que `derniereMiseAJour` ne soit pas vide.
 
@@ -33,14 +36,15 @@ Chaque règle porte un identifiant (`RG-xx`) à citer dans les tests (`it('RG-03
 |---|:-:|:-:|:-:|
 | Voir tous les projets, réunions, comptes rendus, actions | ✓ | ✓ | ✓ |
 | Voir le budget | ✓ | — | — |
-| Créer, supprimer un projet, changer ses responsables | ✓ | — | — |
+| Créer, supprimer un projet, changer ses responsables (RG-13, RG-14) | ✓ | — | — |
+| Être responsable principal ou co-responsable d'un projet (RG-13) | ✓ | ✓ | — (devient R) |
 | Mettre à jour un projet (avancement, météo, statut, jalons, risques, blocages) | ✓ (tous) | ✓ (les siens) | — |
 | Planifier, ouvrir, animer, clôturer une réunion | ✓ | — | — |
 | Créer une décision ou une action en réunion | ✓ | — | — |
 | Changer le statut d'une action | ✓ (toutes) | ✓ (les siennes) | ✓ (les siennes) |
 | Modifier et envoyer un compte rendu | ✓ | — | — |
 | Ignorer une alerte | ✓ | — | — |
-| Gérer utilisateurs, clients, paramètres, import | ✓ | — | — |
+| Gérer utilisateurs (dont la désactivation avec réaffectation, RG-15), clients, paramètres, import | ✓ | — | — |
 | Exporter la liste des projets | ✓ | ✓ | ✓ |
 
 « Les siens » : projets dont l'utilisateur est responsable principal ou co-responsable ; actions dont il est le responsable.
@@ -109,7 +113,7 @@ Envoi : une tâche planifiée toutes les minutes traite les notifications `EN_AT
 - Feuille `Récapitulatif`. La ligne d'en-tête est **recherchée** dans les 30 premières lignes : c'est celle qui contient « Projet » et « Responsable ». Ne jamais la coder en dur à la ligne 15.
 - Colonnes, identifiées par leur intitulé et non par leur lettre : `N°`, `Projet`, `Responsable`, `Début`, `Fin prévue`, `Avancement (%)`, `Météo`, `Statut`, `Commentaire / fait marquant`, `Budget prévu (FCFA)`, `Consommé (FCFA)`.
 - La lecture s'arrête à la première ligne où `Projet` est vide, ou à la ligne « TOTAL / MOYENNE ».
-- Les onglets « Projets en alerte » et « Échéances » sont lus s'ils contiennent des lignes autres que l'exemple du modèle. Ils sont importés en blocages et en actions.
+- Les onglets « Projets en alerte » et « Échéances » **ne sont pas importés** (D61). S'ils contiennent des lignes autres que l'exemple du modèle, l'aperçu le signale (anomalie `ONGLET_NON_IMPORTE`, D36) : le coordinateur saisit ces blocages et ces actions à la main après l'import réel.
 
 **Traitement des anomalies**, toutes affichées dans l'aperçu :
 
@@ -118,6 +122,7 @@ Envoi : une tâche planifiée toutes les minutes traite les notifications `EN_AT
 | Espaces doubles ou en fin de nom (« OSIGN  ASIN ») | Nettoyés automatiquement |
 | Numéros en double dans `N°` | La colonne est ignorée ; les codes `P001`… sont attribués dans l'ordre des lignes |
 | Responsable vide | Projet créé sans responsable, anomalie « responsable à désigner » |
+| Responsable rapproché d'un compte `MEMBRE` | Le compte devient `RESPONSABLE` à la confirmation (RG-13) |
 | Co-responsables (« A /B », « B/A ») | Découpage sur `/` : le premier est principal, les suivants co-responsables |
 | Nom de responsable inconnu | Rapprochement avec les utilisateurs existants, sans tenir compte de la casse, des accents ni de l'ordre prénom/nom. Sinon, l'aperçu propose de l'associer à un utilisateur existant ou de créer le compte (le coordinateur saisit l'e-mail). |
 | Avancement `0.98`, `98`, `98%` ou `1` | Valeur ≤ 1 ou cellule au format pourcentage : multipliée par 100 (`1` donne 100 %). Résultat arrondi à l'entier. |
