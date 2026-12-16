@@ -119,8 +119,8 @@ Comptes du seed (fictifs) : `mariama.diouf@pilot-dpi.test` (coordinatrice), `awa
 - [x] Étape 0 — Préparation du dépôt
 - [x] Étape 1 — Socle (fusionnée le 16/12/2026)
 - [x] Étape 2 — Mise à jour & historique (fusionnée le 16/12/2026)
-- [ ] Étape 3 — Réunions  ← **en cours** (branche `etape-3-reunions`)
-- [ ] Étape 4 — Compte rendu & notifications
+- [x] Étape 3 — Réunions (fusionnée le 16/12/2026)
+- [ ] Étape 4 — Compte rendu & notifications  ← **en cours** (branche `etape-4-compte-rendu`)
 - [ ] Étape 5 — Tableau de bord & alertes
 - [x] Design visuel (fusionné le 16/12/2026)
 - [ ] Étape 6 — Test réel & passation

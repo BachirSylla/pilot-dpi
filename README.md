@@ -4,7 +4,7 @@ Plateforme interne d'ODS pour piloter les projets du DPI et tenir les réunions 
 
 ## Où en est le projet
 
-Étapes 1 (socle) et 2 (mise à jour de fiche, jalons, risques, blocages, historique) fusionnées, avec le design « Le mouvement d'abord ». Étape en cours : réunions (voir `docs/07-feuille-de-route.md`).
+Étapes 1 (socle), 2 (mise à jour de fiche, jalons, risques, blocages, historique) et 3 (réunions, écran de séance, suivi des actions) fusionnées, avec le design « Le mouvement d'abord ». Étape en cours : compte rendu et notifications (voir `docs/07-feuille-de-route.md`).
 Pour démarrer en local, voir la section « Commandes » de `CLAUDE.md`.
 
 ## Lire les spécifications
