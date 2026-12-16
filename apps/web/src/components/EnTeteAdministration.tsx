@@ -4,6 +4,7 @@ import { cn } from '../lib/utils.ts';
 const ONGLETS = [
   { vers: '/administration/utilisateurs', libelle: 'Utilisateurs' },
   { vers: '/administration', libelle: 'Import Excel' },
+  { vers: '/administration/notifications', libelle: 'Notifications' },
 ] as const;
 
 /** Titre et onglets de l'administration (docs/02-ecrans-et-parcours.md §9). */

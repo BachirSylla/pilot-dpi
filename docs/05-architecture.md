@@ -99,9 +99,9 @@ Ils passent par `@nestjs/event-emitter`. Ils servent à **découpler** : le modu
 
 | Événement | Émis par | Écouté par |
 |---|---|---|
-| `reunion.planifiee` | reunions | notifications (invitation) |
+| `reunion.planifiee` | reunions | notifications (invitation ; à nouveau si la date change, D72) |
 | `reunion.cloturee` | reunions | comptes-rendus (génère le brouillon), alertes (recalcul) |
-| `compte-rendu.diffuse` | comptes-rendus | notifications (envoi aux participants) |
+| ~~`compte-rendu.diffuse`~~ | comptes-rendus | remplacé par un appel direct au service des notifications, dans la transaction de diffusion (D69) |
 | `projet.mis-a-jour` | projets | alertes (recalcul ciblé du projet) |
 | `action.creee`, `action.statut-change` | actions | alertes |
 | `alerte.critique-creee` | alertes | notifications (récapitulatif quotidien) |

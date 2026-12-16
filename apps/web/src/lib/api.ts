@@ -68,6 +68,25 @@ export async function appelApi<T>(
   return donnees as T;
 }
 
+/** Réponse texte (aperçu HTML du compte rendu), mêmes erreurs que `appelApi`. */
+export async function appelApiTexte(chemin: string): Promise<string> {
+  const reponse = await fetch(`${URL_API}${chemin}`, {
+    credentials: 'include',
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  });
+  if (reponse.ok) return reponse.text();
+  const erreur = ReponseErreurSchema.safeParse(await reponse.json().catch(() => null));
+  throw new ErreurApi(
+    erreur.success
+      ? erreur.data
+      : {
+          statut: reponse.status,
+          code: 'ERREUR_INTERNE',
+          message: 'Réponse inattendue du serveur.',
+        },
+  );
+}
+
 /** Paramètres d'URL sans les valeurs vides. */
 export function chaineRequete(parametres: Record<string, string | number | undefined>): string {
   const p = new URLSearchParams();

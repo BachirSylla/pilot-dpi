@@ -7,9 +7,10 @@ import {
   type SeanceReunion,
 } from '@pilot-dpi/contrats';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { PlaqueCode } from '../../../components/signature/index.ts';
 import { Alert } from '../../../components/ui/alert.tsx';
-import { Button } from '../../../components/ui/button.tsx';
+import { Button, variantesBouton } from '../../../components/ui/button.tsx';
 import { Panneau } from '../../../components/ui/panneau.tsx';
 import { messageErreur } from '../../../lib/api.ts';
 import { cn } from '../../../lib/utils.ts';
@@ -56,7 +57,19 @@ export function PanneauCloture({
         ouvert={ouvert}
         onFermer={onFermer}
         titre={`Réunion n° ${bilan.numero} clôturée`}
-        pied={<Button onClick={onFermer}>Fermer</Button>}
+        pied={
+          <>
+            <Button variante="secondaire" onClick={onFermer}>
+              Fermer
+            </Button>
+            <Link
+              to={`/reunions/${bilan.numero}/compte-rendu`}
+              className={variantesBouton({ variante: 'principal' })}
+            >
+              Relire le compte rendu
+            </Link>
+          </>
+        }
       >
         <div className="flex flex-col gap-3 text-m">
           <p>
@@ -68,7 +81,10 @@ export function PanneauCloture({
             <b className="chiffres">{bilan.decisions}</b> décisions ·{' '}
             <b className="chiffres">{bilan.actions}</b> actions.
           </p>
-          <p className="text-texte-doux">La réunion n’est plus modifiable.</p>
+          <p className="text-texte-doux">
+            La réunion n’est plus modifiable. Le brouillon du compte rendu est prêt : relisez-le,
+            corrigez-le si besoin, puis envoyez-le aux participants.
+          </p>
         </div>
       </Panneau>
     );

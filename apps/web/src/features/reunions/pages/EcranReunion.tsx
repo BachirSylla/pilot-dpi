@@ -312,7 +312,13 @@ function Seance({
           role="status"
           className="border-b border-bordure bg-surface px-8 py-3 text-s text-texte-doux"
         >
-          Réunion clôturée le {formaterDate(reunion.clotureeAt)} : lecture seule.
+          Réunion clôturée le {formaterDate(reunion.clotureeAt)} : lecture seule.{' '}
+          <Link
+            to={`/reunions/${numero}/compte-rendu`}
+            className="font-medium text-accent hover:underline"
+          >
+            Voir le compte rendu
+          </Link>
         </p>
       )}
       {etat.erreur && (
@@ -431,7 +437,8 @@ function Seance({
         </main>
       </div>
 
-      {modifiable && (
+      {/* Reste monté après la clôture pour afficher le bilan */}
+      {(modifiable || cloture) && (
         <PanneauCloture
           ouvert={cloture}
           onFermer={() => setCloture(false)}

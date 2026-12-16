@@ -27,6 +27,8 @@ export const EnvSchema = z.object({
   SWAGGER_ACTIF: booleen,
   SMTP_HOTE: z.preprocess(vide, z.string().optional()),
   SMTP_PORT: z.preprocess(vide, z.coerce.number().int().positive().optional()),
+  SMTP_UTILISATEUR: z.preprocess(vide, z.string().optional()),
+  SMTP_MOT_DE_PASSE: z.preprocess(vide, z.string().optional()),
   EMAIL_EXPEDITEUR: z.preprocess(vide, z.string().optional()),
   STOCKAGE_DOSSIER: z.string().default('./donnees/fichiers'),
   ADMIN_EMAIL: z.preprocess(vide, z.email().optional()),

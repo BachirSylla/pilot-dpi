@@ -75,6 +75,10 @@ export type StatutAction = (typeof STATUTS_ACTION)[number];
 export type StatutReunion = (typeof STATUTS_REUNION)[number];
 export type Presence = (typeof PRESENCES)[number];
 export type OperationHistorique = (typeof OPERATIONS_HISTORIQUE)[number];
+export type StatutCompteRendu = (typeof STATUTS_COMPTE_RENDU)[number];
+export type CanalNotification = (typeof CANAUX_NOTIFICATION)[number];
+export type TypeNotification = (typeof TYPES_NOTIFICATION)[number];
+export type StatutNotification = (typeof STATUTS_NOTIFICATION)[number];
 
 export const ENUMERATIONS = {
   Role: ROLES,

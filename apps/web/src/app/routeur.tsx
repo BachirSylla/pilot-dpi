@@ -14,6 +14,8 @@ const Reunions = lazy(() => import('../features/reunions/pages/Reunions.tsx'));
 const EcranReunion = lazy(() => import('../features/reunions/pages/EcranReunion.tsx'));
 const Utilisateurs = lazy(() => import('../features/utilisateurs/pages/Utilisateurs.tsx'));
 const MesActions = lazy(() => import('../features/actions/pages/MesActions.tsx'));
+const CompteRendu = lazy(() => import('../features/comptes-rendus/pages/CompteRendu.tsx'));
+const Notifications = lazy(() => import('../features/notifications/pages/Notifications.tsx'));
 
 export const routes: RouteObject[] = [
   { path: '/connexion', element: <Connexion /> },
@@ -45,6 +47,7 @@ export const routes: RouteObject[] = [
       { path: 'projets', element: <ListeProjets /> },
       { path: 'projets/:code', element: <FicheProjet /> },
       { path: 'reunions', element: <Reunions /> },
+      { path: 'reunions/:numero/compte-rendu', element: <CompteRendu /> },
       { path: 'mes-actions', element: <MesActions /> },
       { path: 'mot-de-passe', element: <ChangerMotDePasse /> },
       {
@@ -52,6 +55,14 @@ export const routes: RouteObject[] = [
         element: (
           <RouteProtegee roles={['COORDINATEUR']}>
             <Utilisateurs />
+          </RouteProtegee>
+        ),
+      },
+      {
+        path: 'administration/notifications',
+        element: (
+          <RouteProtegee roles={['COORDINATEUR']}>
+            <Notifications />
           </RouteProtegee>
         ),
       },

@@ -37,6 +37,7 @@ import {
   type ContexteLecture,
   INCLURE_DETAIL,
   INCLURE_RESUME,
+  estFicheAJour,
   jour,
   versProjetDetail,
   versProjetResume,
@@ -497,6 +498,47 @@ export class ProjetsService {
   // ---------------------------------------------------------------------------
   // Désactivation d'un utilisateur (RG-15)
   // ---------------------------------------------------------------------------
+
+  /**
+   * Rappel de mise à jour (docs/04-regles-metier.md §5) : pour chaque responsable actif
+   * (principal ou co-responsable), ses projets non terminés et l'état de leur fiche.
+   */
+  async fichesParResponsable(): Promise<
+    {
+      utilisateur: { id: string; prenom: string };
+      projets: { code: string; nom: string; ficheAJour: boolean }[];
+    }[]
+  > {
+    const { derniereCloture } = await this.contexte('COORDINATEUR');
+    const liens = await this.prisma.projetResponsable.findMany({
+      where: { utilisateur: { actif: true }, projet: { statut: { not: 'TERMINE' } } },
+      include: {
+        utilisateur: { select: { id: true, prenom: true } },
+        projet: { select: { code: true, nom: true, derniereMiseAJour: true } },
+      },
+      orderBy: { projet: { code: 'asc' } },
+    });
+    const parPersonne = new Map<
+      string,
+      {
+        utilisateur: { id: string; prenom: string };
+        projets: { code: string; nom: string; ficheAJour: boolean }[];
+      }
+    >();
+    for (const l of liens) {
+      const entree = parPersonne.get(l.utilisateurId) ?? {
+        utilisateur: l.utilisateur,
+        projets: [],
+      };
+      entree.projets.push({
+        code: l.projet.code,
+        nom: l.projet.nom,
+        ficheAJour: estFicheAJour(l.projet.derniereMiseAJour, derniereCloture),
+      });
+      parPersonne.set(l.utilisateurId, entree);
+    }
+    return [...parPersonne.values()];
+  }
 
   /** Projets dont l'utilisateur est responsable, et ses actions ouvertes. */
   async responsabilites(utilisateurId: string): Promise<ResponsabilitesUtilisateur> {

@@ -1,5 +1,5 @@
 import type { Role } from '@pilot-dpi/contrats';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
@@ -9,8 +9,10 @@ import { configurerApplication } from '../src/configurer-application.js';
 
 export const MOT_DE_PASSE = 'MotDePasse-2026';
 
-export async function creerApplication(): Promise<NestExpressApplication> {
-  const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+export async function creerApplication(
+  surcharger: (constructeur: TestingModuleBuilder) => TestingModuleBuilder = (c) => c,
+): Promise<NestExpressApplication> {
+  const module = await surcharger(Test.createTestingModule({ imports: [AppModule] })).compile();
   const app = module.createNestApplication<NestExpressApplication>({ logger: ['error'] });
   configurerApplication(app);
   await app.init();
