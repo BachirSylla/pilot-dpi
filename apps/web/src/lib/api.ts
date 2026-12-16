@@ -15,6 +15,16 @@ export class ErreurApi extends Error {
   }
 }
 
+/** Messages par champ renvoyés par l'API (`details`), pour les afficher sous les champs. */
+export function erreursParChamp(erreur: unknown): Record<string, string> {
+  if (!(erreur instanceof ErreurApi)) return {};
+  const champs: Record<string, string> = {};
+  for (const d of erreur.reponse.details ?? []) {
+    if (d.champ && !champs[d.champ]) champs[d.champ] = d.message;
+  }
+  return champs;
+}
+
 export function messageErreur(erreur: unknown): string {
   if (erreur instanceof ErreurApi) return erreur.message;
   if (erreur instanceof TypeError) {
@@ -28,7 +38,7 @@ type Corps = Record<string, unknown> | FormData;
 /** Appel de l'API : cookie de session, en-tête anti-CSRF, erreurs typées. */
 export async function appelApi<T>(
   chemin: string,
-  options: { methode?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; corps?: Corps } = {},
+  options: { methode?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; corps?: Corps } = {},
 ): Promise<T> {
   const { methode = 'GET', corps } = options;
   const enTetes: Record<string, string> = { 'X-Requested-With': 'XMLHttpRequest' };

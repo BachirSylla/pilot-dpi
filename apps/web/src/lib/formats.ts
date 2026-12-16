@@ -57,3 +57,12 @@ export function formaterEcart(valeur: number): string {
   if (valeur < 0) return `−${Math.abs(valeur)}`;
   return '0';
 }
+
+/** Date du jour `AAAA-MM-JJ` à Dakar, éventuellement décalée de quelques jours. */
+export function dateDuJourIso(decalageJours = 0, maintenant = new Date()): string {
+  const jour = new Intl.DateTimeFormat('en-CA', { timeZone: FUSEAU }).format(maintenant);
+  if (!decalageJours) return jour;
+  const date = new Date(`${jour}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + decalageJours);
+  return date.toISOString().slice(0, 10);
+}
