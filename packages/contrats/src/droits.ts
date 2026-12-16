@@ -13,7 +13,9 @@ export type Permission =
   | 'gererUtilisateurs'
   | 'gererClients'
   | 'gererParametres'
-  | 'administrer';
+  | 'administrer'
+  | 'animerReunion'
+  | 'voirToutesLesActions';
 
 const DROITS: Record<Permission, readonly Role[]> = {
   voirBudget: ['COORDINATEUR'],
@@ -25,6 +27,9 @@ const DROITS: Record<Permission, readonly Role[]> = {
   gererClients: ['COORDINATEUR'],
   gererParametres: ['COORDINATEUR'],
   administrer: ['COORDINATEUR'],
+  /** Planifier, ouvrir, animer, clôturer ; créer décisions et actions en séance */
+  animerReunion: ['COORDINATEUR'],
+  voirToutesLesActions: ['COORDINATEUR'],
 };
 
 export function peut(role: Role, permission: Permission): boolean {

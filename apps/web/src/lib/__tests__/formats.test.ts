@@ -1,9 +1,12 @@
 import {
   formaterDate,
+  formaterDateCourte,
+  formaterDateHeure,
   formaterEcart,
   formaterMontant,
   formaterPourcent,
   formaterRelatif,
+  joursEntre,
 } from '../formats.ts';
 
 const sansEspacesSpeciaux = (t: string) => t.replace(/[\u00a0\u202f]/g, ' ');
@@ -28,5 +31,21 @@ describe('formats d’affichage', () => {
     const maintenant = new Date('2026-12-16T10:00:00Z');
     expect(formaterRelatif('2026-12-13T10:00:00Z', maintenant)).toBe('il y a 3 jours');
     expect(formaterRelatif(null, maintenant)).toBe('jamais');
+  });
+});
+
+describe('Dates de réunion', () => {
+  it('date et heure d’une réunion, à Dakar', () => {
+    expect(formaterDateHeure('2026-12-18T10:00:00.000Z')).toBe('ven. 18 déc. · 10 h 00');
+  });
+
+  it('date courte : sans l’année en cours, avec une autre année', () => {
+    const maintenant = new Date('2026-12-16T12:00:00Z');
+    expect(formaterDateCourte('2026-12-23', maintenant)).toBe('23 déc.');
+    expect(formaterDateCourte('2027-04-15', maintenant)).toBe('15 avr. 2027');
+  });
+
+  it('jours entre deux dates', () => {
+    expect(joursEntre('2027-03-15', '2027-04-15')).toBe(31);
   });
 });

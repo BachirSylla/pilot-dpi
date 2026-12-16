@@ -1,7 +1,7 @@
 /**
  * Données FICTIVES de développement (règle d'or n° 8 : jamais de données réelles).
  *
- *   pnpm --filter api seed                 15 utilisateurs, 8 clients, 27 projets, 3 réunions clôturées
+ *   pnpm --filter api seed                 15 utilisateurs, 8 clients, 28 projets, 3 réunions clôturées + 1 planifiée
  *   pnpm --filter api seed:sans-projets    utilisateurs et clients seulement, pour essayer l'import
  *
  * La base de développement est vidée avant (sauf les paramètres). Refusé en production.
@@ -219,14 +219,16 @@ async function main(): Promise<void> {
 
   // --- 3 réunions clôturées, avec des évolutions entre chacune ------------------
   const dates = ['2026-11-05', '2026-11-19', '2026-12-03'];
+  let precedenteId: string | null = null;
   for (const [n, date] of dates.entries()) {
-    const reunion = await prisma.reunion.create({
+    const reunion: { id: string } = await prisma.reunion.create({
       data: {
         titre: `Réunion de coordination DPI n° ${n + 1}`,
         date: new Date(`${date}T10:00:00.000Z`),
         lieu: 'Salle de réunion DPI',
         statut: 'EN_COURS',
         animateurId: coordinateur.id,
+        reunionPrecedenteId: precedenteId,
         ouverteAt: new Date(`${date}T10:00:00.000Z`),
         participations: {
           create: utilisateurs.map((u, i) => ({
@@ -236,7 +238,25 @@ async function main(): Promise<void> {
         },
       },
     });
+    // Points de séance : chaque projet a été passé en revue
+    await prisma.pointProjetReunion.createMany({
+      data: projets.map((p, i) => ({
+        reunionId: reunion.id,
+        projetId: p.id,
+        ordre: i + 1,
+        traite: true,
+        pointsAbordes: i % 4 === 0 ? 'Point d’avancement, rien de bloquant.' : null,
+      })),
+    });
+    await prisma.decision.create({
+      data: {
+        reunionId: reunion.id,
+        projetId: projets[1]!.id,
+        libelle: `Suivi hebdomadaire du déploiement (réunion n° ${n + 1})`,
+      },
+    });
     await prisma.$queryRaw`SELECT cloturer_reunion(${reunion.id}::uuid)`;
+    precedenteId = reunion.id;
     const clotureeAt = new Date(`${date}T12:00:00.000Z`);
     await prisma.reunion.update({ where: { id: reunion.id }, data: { clotureeAt } });
     await prisma.snapshotProjet.updateMany({
@@ -340,6 +360,62 @@ async function main(): Promise<void> {
     }),
   );
   console.log(`✓ 4 projets à l’orange ou au rouge, 1 blocage transverse (${blocage.libelle})`);
+
+  // --- Actions de la réunion n° 3 : une faite, une en retard ---------------------
+  await enTantQue(coordinateur.id, async (tx) => {
+    await tx.action.create({
+      data: {
+        libelle: 'Envoyer le planning de recette au client',
+        responsableId: responsables[0]!.id,
+        echeance: jour('2026-12-10'),
+        statut: 'FAITE',
+        dateRealisation: new Date('2026-12-09T15:00:00.000Z'),
+        projetId: projets[0]!.id,
+        reunionOrigineId: derniere.id,
+      },
+    });
+    await tx.action.create({
+      data: {
+        libelle: 'Faire signer le bon de commande des licences',
+        responsableId: responsables[2]!.id,
+        echeance: jour('2026-12-12'),
+        projetId: projets[2]!.id,
+        reunionOrigineId: derniere.id,
+      },
+    });
+  });
+
+  // --- Un projet apparu depuis la réunion n° 3 : « Nouveau » à la prochaine ------
+  await enTantQue(coordinateur.id, async (tx) => {
+    const [{ code }] = await tx.$queryRaw<
+      [{ code: string }]
+    >`SELECT prochain_code_projet() AS code`;
+    await tx.projet.create({
+      data: {
+        code,
+        nom: 'Portail Citoyen',
+        statut: 'NON_DEMARRE',
+        avancement: 0,
+        clientId: clients[2]!.id,
+        dateDebut: jour('2027-01-05'),
+        dateFinPrevue: jour('2027-06-30'),
+        responsables: { create: [{ utilisateurId: responsables[1]!.id, principal: true }] },
+      },
+    });
+    console.log(`✓ ${code} Portail Citoyen, créé depuis la dernière réunion`);
+  });
+
+  // --- Prochaine réunion, planifiée ----------------------------------------------
+  const prochaine = await prisma.reunion.create({
+    data: {
+      titre: 'Réunion de coordination DPI n° 4',
+      date: new Date('2026-12-17T10:00:00.000Z'),
+      lieu: 'Salle de réunion DPI',
+      animateurId: coordinateur.id,
+      participations: { create: utilisateurs.map((u) => ({ utilisateurId: u.id })) },
+    },
+  });
+  console.log(`✓ Réunion n° ${prochaine.numero} planifiée le 17 déc. 2026, prête à ouvrir`);
   console.log(`\nComptes : prenom.nom@pilot-dpi.test — mot de passe : ${MOT_DE_PASSE_DEV}`);
   console.log('Coordinateur : mariama.diouf@pilot-dpi.test');
 }
