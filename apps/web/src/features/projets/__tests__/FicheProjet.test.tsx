@@ -20,6 +20,8 @@ const projet = (surcharge: Partial<ProjetDetail> = {}): ProjetDetail => ({
   responsables: [{ id: MOI.id, prenom: 'Mariama', nom: 'Diouf', principal: true }],
   ficheAJour: false,
   anomalies: [],
+  depuisDerniereReunion: { avancement: 80, meteo: 'VERT', dateFinPrevue: '2027-03-15' },
+  nouveau: false,
   description: null,
   dateFinReelle: null,
   chargeEstimeeJH: null,
@@ -67,7 +69,7 @@ async function ouvrirPanneau() {
   const utilisateur = userEvent.setup();
   const boutons = await screen.findAllByRole('button', { name: /Mettre à jour/ });
   await utilisateur.click(boutons[0]!);
-  const panneau = await screen.findByRole('dialog', { name: 'Mettre à jour la fiche' });
+  const panneau = await screen.findByRole('dialog', { name: 'Mettre à jour ma fiche' });
   return { utilisateur, panneau };
 }
 
@@ -116,7 +118,7 @@ describe('Mise à jour de la fiche (F2)', () => {
       within(panneau).getByRole('textbox', { name: 'Quoi ?' }),
       'Relancer l’équipe infrastructure',
     );
-    await utilisateur.click(screen.getByRole('button', { name: 'Valider la fiche' }));
+    await utilisateur.click(screen.getByRole('button', { name: 'Valider ma fiche' }));
 
     await waitFor(() => expect(corpsEnvoye.meteo).toBe('ROUGE'));
     expect(corpsEnvoye).toMatchObject({
@@ -143,7 +145,7 @@ describe('Mise à jour de la fiche (F2)', () => {
     });
     rendreRoute('/projets/P002');
     const { utilisateur, panneau } = await ouvrirPanneau();
-    await utilisateur.click(screen.getByRole('button', { name: 'Valider la fiche' }));
+    await utilisateur.click(screen.getByRole('button', { name: 'Valider ma fiche' }));
     expect(await within(panneau).findByRole('alert')).toHaveTextContent(/date de fin prévue/);
     expect(within(panneau).getByText('Choisissez une date après le début.')).toBeInTheDocument();
   });
@@ -224,7 +226,13 @@ describe('Onglet Historique (F7)', () => {
     });
     rendreRoute('/projets/P002?onglet=historique');
     expect(await screen.findByText(/Avancement : 80\s% → 98\s%/)).toBeInTheDocument();
-    expect(screen.getByText('Météo : Vert → Rouge')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === 'LI' && el.textContent?.replace(/\s+/g, ' ') === 'Météo : Vert → Rouge',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('+18')).toBeInTheDocument();
     expect(
       screen.getByText(
         (_, element) =>

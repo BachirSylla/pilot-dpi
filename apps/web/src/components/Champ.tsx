@@ -20,13 +20,11 @@ export function Champ({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <Label htmlFor={id}>{libelle}</Label>
-        {aide && <span className="text-xs text-texte-doux">{aide}</span>}
-      </div>
+      <Label htmlFor={id}>{libelle}</Label>
       {children}
+      {aide && <span className="text-xs text-texte-doux">{aide}</span>}
       {erreur && (
-        <p id={`${id}-erreur`} className="text-xs text-meteo-rouge">
+        <p id={`${id}-erreur`} className="text-xs font-medium text-meteo-rouge-texte">
           {erreur}
         </p>
       )}

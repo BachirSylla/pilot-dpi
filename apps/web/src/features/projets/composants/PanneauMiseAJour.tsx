@@ -11,10 +11,11 @@ import {
   suggererFinDeProjet,
   verifierReglesProjet,
 } from '@pilot-dpi/contrats';
-import { AlertTriangle, Circle, Lightbulb, OctagonAlert } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { type FieldPath, useForm, useWatch } from 'react-hook-form';
 import { Champ } from '../../../components/Champ.tsx';
+import { Delta, PictoMeteo } from '../../../components/signature/index.ts';
 import { Alert } from '../../../components/ui/alert.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { Input } from '../../../components/ui/input.tsx';
@@ -26,14 +27,14 @@ import { dateDuJourIso, formaterDate, formaterPourcent } from '../../../lib/form
 import { cn } from '../../../lib/utils.ts';
 import { useMoi } from '../../auth/api.ts';
 import { useMajFiche, useUtilisateurs, useValiderFiche } from '../api.ts';
+import { ecartJours } from '../mouvement.ts';
 
-const ICONES_METEO = { VERT: Circle, ORANGE: AlertTriangle, ROUGE: OctagonAlert } as const;
 const CLASSES_METEO: Record<Meteo, string> = {
-  VERT: 'peer-checked:border-meteo-vert peer-checked:bg-meteo-vert-fond peer-checked:text-meteo-vert',
+  VERT: 'peer-checked:border-meteo-vert peer-checked:bg-meteo-vert-fond peer-checked:text-meteo-vert-texte',
   ORANGE:
-    'peer-checked:border-meteo-orange peer-checked:bg-meteo-orange-fond peer-checked:text-meteo-orange',
+    'peer-checked:border-meteo-orange peer-checked:bg-meteo-orange-fond peer-checked:text-meteo-orange-texte',
   ROUGE:
-    'peer-checked:border-meteo-rouge peer-checked:bg-meteo-rouge-fond peer-checked:text-meteo-rouge',
+    'peer-checked:border-meteo-rouge peer-checked:bg-meteo-rouge-fond peer-checked:text-meteo-rouge-texte',
 };
 
 type Valeurs = MajFiche;
@@ -149,6 +150,7 @@ export function PanneauMiseAJour({
     });
 
   const erreurServeur = maj.error ?? valider.error;
+  const glissement = ecartJours(reference?.dateFinPrevue, valeurs.dateFinPrevue);
   const enCours = maj.isPending || valider.isPending;
   const avant = (texte: string | null | undefined) =>
     reference ? `Réunion n° ${reference.reunionNumero} : ${texte ?? '—'}` : undefined;
@@ -157,12 +159,12 @@ export function PanneauMiseAJour({
     <Panneau
       ouvert={ouvert}
       onFermer={fermer}
-      titre="Mettre à jour la fiche"
+      titre="Mettre à jour ma fiche"
       description={`${projet.code} · ${projet.nom}`}
       pied={
         <>
           <Button
-            variante="contour"
+            variante="secondaire"
             onClick={rienDeNouveau}
             disabled={enCours || isDirty}
             title={isDirty ? 'Vous avez modifié la fiche : validez vos changements.' : undefined}
@@ -170,7 +172,7 @@ export function PanneauMiseAJour({
             Rien de nouveau
           </Button>
           <Button type="submit" form="form-maj-fiche" disabled={enCours}>
-            {maj.isPending ? 'Enregistrement…' : 'Valider la fiche'}
+            {maj.isPending ? 'Enregistrement…' : 'Valider ma fiche'}
           </Button>
         </>
       }
@@ -204,27 +206,25 @@ export function PanneauMiseAJour({
                 inputMode="numeric"
                 min={0}
                 max={100}
-                className="w-20 text-right tabular-nums"
+                className="chiffres w-20 text-right"
                 aria-invalid={!!(errors.avancement ?? regle('avancement'))}
                 {...register('avancement', { valueAsNumber: true })}
               />
               <span className="text-s text-texte-doux">%</span>
+              {reference && Number.isFinite(valeurs.avancement) && (
+                <Delta
+                  valeur={valeurs.avancement - reference.avancement}
+                  className="ml-1 w-9 text-xs"
+                />
+              )}
             </div>
           </div>
         </Champ>
 
         <fieldset className="flex flex-col gap-1.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <legend className="text-s font-medium">Météo</legend>
-            {reference && (
-              <span className="text-xs text-texte-doux">
-                {avant(reference.meteo ? LIBELLES_METEO[reference.meteo] : 'non renseignée')}
-              </span>
-            )}
-          </div>
+          <legend className="mb-1.5 text-s font-semibold">Météo</legend>
           <div className="grid grid-cols-3 gap-2">
             {METEOS.map((m) => {
-              const Icone = ICONES_METEO[m];
               return (
                 <label key={m} className="relative">
                   <input
@@ -235,26 +235,40 @@ export function PanneauMiseAJour({
                   />
                   <span
                     className={cn(
-                      'flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-m border border-bordure text-s font-medium peer-focus-visible:ring-2 peer-focus-visible:ring-accent',
+                      'flex h-11 cursor-pointer items-center justify-center gap-2 rounded-m trait-fort border-bordure-forte bg-surface text-s font-semibold transition-colors peer-focus-visible:shadow-(--anneau-focus) hover:bg-surface-2',
                       CLASSES_METEO[m],
                     )}
                   >
-                    <Icone className="size-4" aria-hidden />
+                    <PictoMeteo meteo={m} decoratif />
                     {LIBELLES_METEO[m]}
                   </span>
                 </label>
               );
             })}
           </div>
+          {reference && (
+            <span className="text-xs text-texte-doux">
+              {avant(reference.meteo ? LIBELLES_METEO[reference.meteo] : 'non renseignée')}
+            </span>
+          )}
           {(errors.meteo?.message ?? regle('meteo')) && (
-            <p className="text-xs text-meteo-rouge">{errors.meteo?.message ?? regle('meteo')}</p>
+            <p className="text-xs font-medium text-meteo-rouge-texte">
+              {errors.meteo?.message ?? regle('meteo')}
+            </p>
           )}
         </fieldset>
 
         {afficherAction && (
           <section
             aria-labelledby="titre-action"
-            className="flex flex-col gap-3 rounded-m border border-bordure bg-surface-2 p-3"
+            className={cn(
+              'flex flex-col gap-3 rounded-m p-4',
+              actionObligatoire && valeurs.meteo === 'ROUGE'
+                ? 'bg-meteo-rouge-fond'
+                : actionObligatoire
+                  ? 'bg-meteo-orange-fond'
+                  : 'bg-surface-2',
+            )}
           >
             <div className="flex items-start justify-between gap-2">
               <h3 id="titre-action" className="text-s font-semibold">
@@ -267,9 +281,17 @@ export function PanneauMiseAJour({
               )}
             </div>
             {actionObligatoire && (
-              <p className="text-xs text-texte-doux">
-                Un projet à l’orange ou au rouge a au moins une action ouverte : décrivez-la ici,
-                elle sera créée avec la fiche.
+              <p
+                className={cn(
+                  'text-s',
+                  valeurs.meteo === 'ROUGE' ? 'text-meteo-rouge-texte' : 'text-meteo-orange-texte',
+                )}
+              >
+                <strong>
+                  Un projet {valeurs.meteo === 'ROUGE' ? 'au rouge' : 'à l’orange'} a besoin d’une
+                  action ouverte.
+                </strong>{' '}
+                Ajoutez-la ici, elle sera rattachée au projet.
               </p>
             )}
             <Champ
@@ -322,19 +344,18 @@ export function PanneauMiseAJour({
         )}
         {meteoAlerte && !afficherAction && (
           <Button
-            variante="contour"
+            variante="discret"
             taille="petite"
             className="self-start"
             onClick={() => setActionDemandee(true)}
           >
-            Ajouter une action
+            + Action
           </Button>
         )}
 
         <Champ
           id="faitMarquant"
           libelle="Fait marquant"
-          aide={reference?.faitMarquant ? avant('voir ci-dessous') : undefined}
           erreur={errors.faitMarquant?.message ?? regle('faitMarquant')}
         >
           <Textarea
@@ -357,7 +378,7 @@ export function PanneauMiseAJour({
           aide={avant(reference ? LIBELLES_STATUT_PROJET[reference.statut] : null)}
           erreur={errors.statut?.message}
         >
-          <Select id="statut" className="h-11" {...register('statut')}>
+          <Select id="statut" {...register('statut')}>
             {STATUTS_PROJET.map((s) => (
               <option key={s} value={s}>
                 {LIBELLES_STATUT_PROJET[s]}
@@ -410,12 +431,21 @@ export function PanneauMiseAJour({
             aide={reference ? avant(formaterDate(reference.dateFinPrevue)) : undefined}
             erreur={errors.dateFinPrevue?.message ?? regle('dateFinPrevue')}
           >
-            <Input
-              id="dateFinPrevue"
-              type="date"
-              aria-invalid={!!(errors.dateFinPrevue ?? regle('dateFinPrevue'))}
-              {...register('dateFinPrevue', { setValueAs: (v: string) => v || null })}
-            />
+            <div className="relative">
+              <Input
+                id="dateFinPrevue"
+                type="date"
+                aria-invalid={!!(errors.dateFinPrevue ?? regle('dateFinPrevue'))}
+                {...register('dateFinPrevue', { setValueAs: (v: string) => v || null })}
+              />
+              {glissement && (
+                <Delta
+                  valeur={glissement}
+                  unite="jours"
+                  className="pointer-events-none absolute top-1/2 right-10 -translate-y-1/2"
+                />
+              )}
+            </div>
           </Champ>
         </div>
 

@@ -3,7 +3,9 @@
  * Les espaces sont insécables (U+00A0 ou U+202F) pour ne pas couper « 98 % ».
  */
 const FUSEAU = 'Africa/Dakar';
-const ESPACE_INSECABLE = ' ';
+const ESPACE_INSECABLE = '\u00a0';
+/** Espace fine insécable avant « % » : une espace normale fait un trou en police mono. */
+const ESPACE_FINE = '\u202f';
 
 const formatDate = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
@@ -38,9 +40,15 @@ export function formaterRelatif(iso: string | null | undefined, maintenant = new
   return 'à l’instant';
 }
 
-/** 98 → « 98 % ». */
+/** Durée depuis une date, en jours : « aujourd’hui », « 1 j », « 41 j ». */
+export function formaterDuree(iso: string, maintenant = new Date()): string {
+  const jours = Math.floor((maintenant.getTime() - new Date(iso).getTime()) / 86_400_000);
+  return jours <= 0 ? 'aujourd’hui' : `${jours}\u202fj`;
+}
+
+/** 98 → « 98 % » (espace fine insécable). */
 export function formaterPourcent(valeur: number): string {
-  return `${valeur}${ESPACE_INSECABLE}%`;
+  return `${valeur}${ESPACE_FINE}%`;
 }
 
 const formatEntier = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });

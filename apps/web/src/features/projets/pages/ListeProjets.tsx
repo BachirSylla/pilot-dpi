@@ -17,9 +17,17 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { EtatErreur, EtatVide, SqueletteListe } from '../../../components/Etats.tsx';
+import {
+  BarreAvancement,
+  ChangementMeteo,
+  Delta,
+  PictoMeteo,
+  PlaqueCode,
+} from '../../../components/signature/index.ts';
+import { Badge } from '../../../components/ui/badge.tsx';
 import { Button, variantesBouton } from '../../../components/ui/button.tsx';
 import { Card } from '../../../components/ui/card.tsx';
 import { Input } from '../../../components/ui/input.tsx';
@@ -36,12 +44,8 @@ import { formaterDate, formaterMontant, formaterRelatif } from '../../../lib/for
 import { cn } from '../../../lib/utils.ts';
 import { usePeut } from '../../auth/usePeut.ts';
 import { useClients, useProjets, useUtilisateurs } from '../api.ts';
-import {
-  BadgeMeteo,
-  BadgeStatut,
-  BarreAvancement,
-  IndicateurFiche,
-} from '../composants/Badges.tsx';
+import { BadgeStatut, IndicateurFiche } from '../composants/Badges.tsx';
+import { ecartJours } from '../mouvement.ts';
 
 const TAILLE_PAGE = 50;
 
@@ -52,7 +56,7 @@ function Puce({
 }: {
   actif: boolean;
   onClick: () => void;
-  children: string;
+  children: ReactNode;
 }) {
   return (
     <button
@@ -60,10 +64,8 @@ function Puce({
       aria-pressed={actif}
       onClick={onClick}
       className={cn(
-        'rounded-full border px-3 py-1 text-xs transition-colors',
-        actif
-          ? 'border-accent bg-accent-doux font-medium text-accent'
-          : 'border-bordure bg-surface text-texte hover:bg-surface-2',
+        'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors',
+        actif ? 'bg-texte text-surface' : 'bg-surface-2 text-texte hover:bg-bordure',
       )}
     >
       {children}
@@ -90,7 +92,7 @@ function EnteteTri({
     <TableHead aria-sort={actif ? (sens === 'asc' ? 'ascending' : 'descending') : undefined}>
       <button
         type="button"
-        className="inline-flex items-center gap-1 hover:text-texte"
+        className="inline-flex items-center gap-1 tracking-capitales uppercase hover:text-texte"
         onClick={() => onTrier(`${colonne}:${actif && sens === 'asc' ? 'desc' : 'asc'}`)}
       >
         {children}
@@ -98,6 +100,12 @@ function EnteteTri({
       </button>
     </TableHead>
   );
+}
+
+/** Fin prévue repoussée (+31 j) ou avancée depuis la dernière réunion. */
+function GlissementFin({ projet }: { projet: ProjetResume }) {
+  const ecart = ecartJours(projet.depuisDerniereReunion?.dateFinPrevue, projet.dateFinPrevue);
+  return ecart ? <Delta valeur={ecart} unite="jours" className="ml-2" /> : null;
 }
 
 /** Liste des projets (F1). Les filtres vivent dans l'URL, pour partager un lien. */
@@ -170,10 +178,10 @@ export default function ListeProjets() {
     p.responsables.length ? p.responsables.map(nomComplet).join(', ') : '—';
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Projets</h1>
+          <h1 className="text-2xl">Projets</h1>
           {resultat && (
             <p className="text-s text-texte-doux">
               {resultat.total} projet{resultat.total > 1 ? 's' : ''}
@@ -192,7 +200,7 @@ export default function ListeProjets() {
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap gap-3">
           <div className="relative min-w-56 flex-1">
-            <Search className="absolute top-2.5 left-3 size-4 text-texte-doux" aria-hidden />
+            <Search className="absolute top-3.5 left-3 size-4 text-texte-doux" aria-hidden />
             <Input
               type="search"
               placeholder="Chercher par nom ou par code"
@@ -242,6 +250,7 @@ export default function ListeProjets() {
           <span className="mx-1 h-5 w-px bg-bordure" aria-hidden />
           {METEOS.map((m) => (
             <Puce key={m} actif={liste('meteo').includes(m)} onClick={() => basculer('meteo', m)}>
+              <PictoMeteo meteo={m} decoratif />
               {LIBELLES_METEO[m]}
             </Puce>
           ))}
@@ -332,15 +341,22 @@ export default function ListeProjets() {
                       className="cursor-pointer"
                       onClick={() => naviguer(`/projets/${p.code}`)}
                     >
-                      <TableCell className="font-chiffres text-texte-doux">{p.code}</TableCell>
+                      <TableCell>
+                        <PlaqueCode code={p.code} />
+                      </TableCell>
                       <TableCell>
                         <Link
                           to={`/projets/${p.code}`}
-                          className="font-medium hover:underline"
+                          className="inline-block min-w-44 font-semibold hover:underline"
                           onClick={(e) => e.stopPropagation()}
                         >
                           {p.nom}
                         </Link>
+                        {p.nouveau && (
+                          <Badge variante="nouveau" className="ml-2">
+                            Nouveau
+                          </Badge>
+                        )}
                         {p.client && <p className="text-xs text-texte-doux">{p.client.nom}</p>}
                       </TableCell>
                       <TableCell className="text-s">{responsablesTexte(p)}</TableCell>
@@ -348,13 +364,21 @@ export default function ListeProjets() {
                         <BadgeStatut statut={p.statut} />
                       </TableCell>
                       <TableCell>
-                        <BadgeMeteo meteo={p.meteo} />
+                        <ChangementMeteo
+                          avant={p.depuisDerniereReunion?.meteo ?? null}
+                          apres={p.meteo}
+                        />
                       </TableCell>
                       <TableCell>
-                        <BarreAvancement valeur={p.avancement} />
+                        <BarreAvancement
+                          disposition="ligne"
+                          valeur={p.avancement}
+                          ancienne={p.depuisDerniereReunion?.avancement ?? null}
+                        />
                       </TableCell>
-                      <TableCell className="whitespace-nowrap">
+                      <TableCell className="chiffres text-xs whitespace-nowrap">
                         {formaterDate(p.dateFinPrevue)}
+                        <GlissementFin projet={p} />
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-texte-doux">
                         {formaterRelatif(p.derniereMiseAJour)}
@@ -378,15 +402,24 @@ export default function ListeProjets() {
               {resultat.elements.map((p) => (
                 <li key={p.id}>
                   <Link to={`/projets/${p.code}`}>
-                    <Card className="flex flex-col gap-2 p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-xs text-texte-doux">{p.code}</p>
-                          <p className="font-medium">{p.nom}</p>
-                        </div>
-                        <BadgeMeteo meteo={p.meteo} />
+                    <Card className="flex flex-col gap-3 p-4">
+                      <div className="flex items-start gap-2">
+                        <PictoMeteo meteo={p.meteo} className="mt-1" />
+                        <PlaqueCode code={p.code} />
+                        <p className="min-w-0 flex-1 font-semibold">
+                          {p.nom}
+                          {p.nouveau && (
+                            <Badge variante="nouveau" className="ml-2">
+                              Nouveau
+                            </Badge>
+                          )}
+                        </p>
                       </div>
-                      <BarreAvancement valeur={p.avancement} />
+                      <BarreAvancement
+                        disposition="ligne"
+                        valeur={p.avancement}
+                        ancienne={p.depuisDerniereReunion?.avancement ?? null}
+                      />
                       <div className="flex flex-wrap items-center gap-2 text-xs text-texte-doux">
                         <BadgeStatut statut={p.statut} />
                         <span>{responsablesTexte(p)}</span>

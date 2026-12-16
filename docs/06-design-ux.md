@@ -2,7 +2,7 @@
 
 L'ambition est un outil **remarquable** : beau, rare, et si intuitif qu'on n'a pas besoin de formation. Le design visuel (identité, palette, typographie, maquettes des écrans clés) est produit dans une **étape dédiée** et livré ensuite dans `docs/design/`.
 
-**En attendant ce design**, Claude Code construit les écrans avec des composants shadcn/ui neutres, en respectant **strictement** le contrat de tokens ci-dessous. Appliquer le design consistera alors surtout à remplacer `tokens.css`, sans réécrire les composants.
+**Le design est livré** (16/12/2026) : direction « Le mouvement d'abord », aux couleurs d'ODS, dans `docs/design/` (lire `docs/design/README.md`). Il est appliqué à l'application : tokens définitifs, polices auto-hébergées, composants signature (`apps/web/src/components/signature/` : `PictoMeteo`, `BarreAvancement`, `Delta`, `ChangementMeteo`, `PlaqueCode`, `Logo`) et `ModeProjection` pour l'écran de réunion, toujours sombre. Les composants continuent de respecter **strictement** le contrat de tokens ci-dessous.
 
 ---
 
@@ -60,7 +60,14 @@ Tous les composants utilisent **uniquement** ces variables. Les variables de sha
 /* Thème sombre : mêmes noms, redéfinis sous [data-theme="dark"] et prefers-color-scheme */
 ```
 
-Valeurs provisoires : neutres (gris, accent bleu sobre), en attendant le design.
+Valeurs définitives : `docs/design/tokens.css`, copié dans `apps/web/src/design/tokens.css`. Nouveaux tokens : `--couleur-bordure-forte`, `--couleur-texte-faible`, `--couleur-accent-survol`, `--couleur-marque*` (logo uniquement), `--couleur-navigation*`, `--meteo-x-texte`, `--delta-ancienne-valeur`, `--taille-legende`, `--interlettrage-*`, `--rayon-pilule`, `--anneau-focus`, `--cible-tactile`.
+
+Règles d'usage (détail dans `docs/design/README.md`) :
+
+- `--meteo-x` colore les **pictogrammes**, barres et traits, **jamais du texte** ; le texte posé sur `--meteo-x-fond` utilise `--meteo-x-texte` (classes `text-meteo-x-texte`).
+- L'orange ODS (`--couleur-marque*`) ne sert **qu'au logo** : jamais un bouton, un badge ou un état.
+- Chiffres, codes projet, dates et écarts en `--police-chiffres` (classe `chiffres`) ; espace fine insécable avant `%` ; vrai signe moins « − ».
+- Étiquettes de section en capitales : classe `etiquette`.
 
 ## Exigences non négociables
 
@@ -68,7 +75,8 @@ Valeurs provisoires : neutres (gris, accent bleu sobre), en attendant le design.
 - **Responsive** : de 360 px (téléphone) à l'écran de projection. Mise à jour de fiche et « Mes actions » parfaitement utilisables sur mobile. Écran de réunion optimisé pour un ordinateur ou une projection.
 - **Thèmes clair et sombre**, avec un sélecteur et le thème système par défaut.
 - **États prévus pour chaque écran** : chargement (squelette), vide (avec l'action à faire, par exemple « Aucune réunion planifiée · Planifier »), erreur (ce qui s'est passé et comment réessayer).
-- **Chiffres en `tabular-nums`** dans les tableaux et les compteurs.
+- **Chiffres en `tabular-nums`** dans les tableaux et les compteurs (classe `chiffres`).
+- **Écran de réunion toujours en thème sombre** (`data-theme="dark"`, composant `ModeProjection`), quel que soit le thème choisi.
 
 ## Ton des textes
 

@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card.tsx';
+import { Card } from './ui/card.tsx';
 
-/** Carte de la fiche projet : titre, action à droite, liste ou message vide. */
+/**
+ * Carte de la fiche projet : étiquette en capitales (« RISQUES · 2 »), action à droite,
+ * contenu ou message vide qui dit quoi faire.
+ */
 export function SectionCarte({
   titre,
   action,
@@ -16,15 +19,16 @@ export function SectionCarte({
   children: ReactNode;
 }) {
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between gap-2">
-        <CardTitle className="text-m">{titre}</CardTitle>
+    <Card className="flex flex-col gap-3 p-5">
+      <div className="flex min-h-9 items-center justify-between gap-2">
+        <h2 className="etiquette font-texte tracking-capitales">
+          {titre}
+          {nombre > 0 && ` · ${nombre}`}
+        </h2>
         {action}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {nombre === 0 && <p className="text-s text-texte-doux">{vide}</p>}
-        {children}
-      </CardContent>
+      </div>
+      {nombre === 0 && <p className="text-s text-texte-doux">{vide}</p>}
+      {children}
     </Card>
   );
 }

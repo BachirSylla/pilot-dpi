@@ -9,13 +9,12 @@ import { type FormEvent, useState } from 'react';
 import { Link } from 'react-router';
 import { SectionCarte } from '../../../components/SectionCarte.tsx';
 import { Alert } from '../../../components/ui/alert.tsx';
-import { Badge } from '../../../components/ui/badge.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 import { Label } from '../../../components/ui/label.tsx';
 import { Select } from '../../../components/ui/select.tsx';
 import { messageErreur } from '../../../lib/api.ts';
-import { formaterDate } from '../../../lib/formats.ts';
+import { formaterDuree } from '../../../lib/formats.ts';
 import { useBlocagesMutations, useBlocagesOuverts } from '../api.ts';
 
 /**
@@ -79,15 +78,10 @@ export function BlocagesProjet({
             const autres = b.projets.filter((p) => p.code !== projet.code);
             return (
               <li key={b.id} className="flex flex-col gap-1.5 py-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-s">{b.libelle}</span>
-                  <span className="flex items-center gap-1">
-                    <Badge>{LIBELLES_CATEGORIE_BLOCAGE[b.categorie]}</Badge>
-                    {b.transverse && <Badge variante="accent">Transverse</Badge>}
-                  </span>
-                </div>
+                <span className="text-s font-semibold">{b.libelle}</span>
                 <span className="text-xs text-texte-doux">
-                  Ouvert le {formaterDate(b.dateOuverture)}
+                  {LIBELLES_CATEGORIE_BLOCAGE[b.categorie]}
+                  {b.transverse && ' · transverse'}
                   {autres.length > 0 && (
                     <>
                       {' · touche aussi '}
@@ -101,6 +95,7 @@ export function BlocagesProjet({
                       ))}
                     </>
                   )}
+                  {` · depuis ${formaterDuree(b.dateOuverture)}`}
                 </span>
                 {modifiable && (
                   <div className="flex flex-wrap gap-1">
@@ -121,7 +116,7 @@ export function BlocagesProjet({
                       </Button>
                     ) : (
                       <Button
-                        variante="discret"
+                        variante="fantome"
                         taille="icone"
                         aria-label={`Supprimer le blocage ${b.libelle}`}
                         onClick={() => m.supprimer.mutate(b.id)}

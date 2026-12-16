@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils.ts';
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
     <div className="w-full overflow-x-auto">
-      <table className={cn('w-full caption-bottom text-s tabular-nums', className)} {...props} />
+      <table className={cn('w-full caption-bottom text-s', className)} {...props} />
     </div>
   );
 }
@@ -27,17 +27,9 @@ export function TableRow({ className, ...props }: HTMLAttributes<HTMLTableRowEle
 }
 
 export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return (
-    <th
-      className={cn(
-        'h-10 px-3 text-left align-middle text-xs font-medium text-texte-doux',
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <th className={cn('etiquette h-10 px-3 text-left align-middle', className)} {...props} />;
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-3 py-2 align-middle', className)} {...props} />;
+  return <td className={cn('px-3 py-3 align-middle', className)} {...props} />;
 }

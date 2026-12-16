@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+/* Polices auto-hébergées (aucun appel à un service externe) */
+@import '@fontsource-variable/familjen-grotesk';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 @import './design/tokens.css';
 
 /*
@@ -11,22 +15,36 @@
   --color-surface: var(--couleur-surface);
   --color-surface-2: var(--couleur-surface-2);
   --color-bordure: var(--couleur-bordure);
+  --color-bordure-forte: var(--couleur-bordure-forte);
   --color-texte: var(--couleur-texte);
   --color-texte-doux: var(--couleur-texte-doux);
+  --color-texte-faible: var(--couleur-texte-faible);
   --color-texte-inverse: var(--couleur-texte-inverse);
   --color-accent: var(--couleur-accent);
+  --color-accent-survol: var(--couleur-accent-survol);
   --color-accent-doux: var(--couleur-accent-doux);
   --color-accent-texte: var(--couleur-accent-texte);
+  /* Marque ODS : logo et identité UNIQUEMENT, jamais un bouton, un badge ou un état */
+  --color-marque: var(--couleur-marque);
+  --color-marque-logo: var(--couleur-marque-logo);
+  --color-navigation: var(--couleur-navigation);
+  --color-navigation-texte: var(--couleur-navigation-texte);
+  --color-navigation-actif: var(--couleur-navigation-actif);
+  /* --meteo-x : pictogrammes, barres, traits — jamais du texte (utiliser --meteo-x-texte) */
   --color-meteo-vert: var(--meteo-vert);
   --color-meteo-vert-fond: var(--meteo-vert-fond);
+  --color-meteo-vert-texte: var(--meteo-vert-texte);
   --color-meteo-orange: var(--meteo-orange);
   --color-meteo-orange-fond: var(--meteo-orange-fond);
+  --color-meteo-orange-texte: var(--meteo-orange-texte);
   --color-meteo-rouge: var(--meteo-rouge);
   --color-meteo-rouge-fond: var(--meteo-rouge-fond);
+  --color-meteo-rouge-texte: var(--meteo-rouge-texte);
   --color-nouveau: var(--couleur-nouveau);
   --color-nouveau-fond: var(--couleur-nouveau-fond);
   --color-delta-hausse: var(--delta-hausse);
   --color-delta-baisse: var(--delta-baisse);
+  --color-delta-ancienne-valeur: var(--delta-ancienne-valeur);
   --color-transparent: transparent;
   --color-current: currentColor;
 
@@ -36,6 +54,7 @@
   --font-chiffres: var(--police-chiffres);
 
   --text-*: initial;
+  --text-legende: var(--taille-legende);
   --text-xs: var(--taille-xs);
   --text-s: var(--taille-s);
   --text-m: var(--taille-m);
@@ -48,7 +67,11 @@
   --radius-s: var(--rayon-s);
   --radius-m: var(--rayon-m);
   --radius-l: var(--rayon-l);
-  --radius-full: 9999px;
+  --radius-full: var(--rayon-pilule);
+
+  --tracking-*: initial;
+  --tracking-titre: var(--interlettrage-titre);
+  --tracking-capitales: var(--interlettrage-capitales);
 
   --shadow-*: initial;
   --shadow-1: var(--ombre-1);
@@ -67,18 +90,55 @@
     background: var(--couleur-fond);
     color: var(--couleur-texte);
     font-family: var(--police-texte);
-    font-size: var(--taille-m);
+    font-size: 100%;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    font-size: var(--taille-s);
   }
   h1,
   h2,
   h3 {
     font-family: var(--police-titre);
+    font-weight: 600;
+    letter-spacing: var(--interlettrage-titre);
   }
   :focus-visible {
     outline: 2px solid var(--couleur-accent);
     outline-offset: 2px;
+    box-shadow: var(--anneau-focus);
   }
   * {
     border-color: var(--couleur-bordure);
   }
+}
+
+@layer components {
+  /* Étiquette de section en capitales (« JALONS », « BLOCAGES OUVERTS ») */
+  .etiquette {
+    font-size: var(--taille-legende);
+    font-weight: 600;
+    letter-spacing: var(--interlettrage-capitales);
+    text-transform: uppercase;
+    color: var(--couleur-texte-doux);
+  }
+  /* Chiffres, codes et dates : police mono à chiffres tabulaires */
+  .chiffres {
+    font-family: var(--police-chiffres);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Bordure de 1,5 px des champs, boutons secondaires et plaques de code (docs/design/README.md §4) */
+@utility trait-fort {
+  border-width: 1.5px;
+}
+
+/* Recul d'avancement : hachures entre la nouvelle et l'ancienne valeur (BarreAvancement) */
+@utility hachures-recul {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--delta-baisse) 0 var(--espace-1),
+    var(--meteo-rouge-fond) var(--espace-1) calc(var(--espace-1) * 2)
+  );
 }

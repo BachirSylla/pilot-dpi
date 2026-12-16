@@ -282,6 +282,13 @@ export interface ResponsableProjet {
   principal: boolean;
 }
 
+/** Ce qui est comparé d'une réunion à l'autre (vue v_delta_projets). */
+export interface PhotoProjet {
+  avancement: number;
+  meteo: Meteo | null;
+  dateFinPrevue: string | null;
+}
+
 export interface ProjetResume {
   id: string;
   code: string;
@@ -298,6 +305,13 @@ export interface ProjetResume {
   /** Fiche validée depuis la dernière réunion clôturée */
   ficheAJour: boolean;
   anomalies: CodeAnomalieFiche[];
+  /**
+   * Valeurs à la dernière réunion clôturée, pour montrer le mouvement (« 80 → 98 % +18 ») ;
+   * null s'il n'y a pas encore eu de réunion ou si le projet n'y figurait pas.
+   */
+  depuisDerniereReunion: PhotoProjet | null;
+  /** Projet apparu depuis la dernière réunion clôturée (badge « Nouveau ») */
+  nouveau: boolean;
   /** Présents uniquement pour le coordinateur (RG-12) */
   budgetPrevu?: number | null;
   budgetConsomme?: number | null;

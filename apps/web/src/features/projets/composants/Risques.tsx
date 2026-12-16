@@ -8,7 +8,6 @@ import { Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { SectionCarte } from '../../../components/SectionCarte.tsx';
 import { Alert } from '../../../components/ui/alert.tsx';
-import { Badge } from '../../../components/ui/badge.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { Input } from '../../../components/ui/input.tsx';
 import { Label } from '../../../components/ui/label.tsx';
@@ -17,10 +16,11 @@ import { messageErreur } from '../../../lib/api.ts';
 import { formaterDate } from '../../../lib/formats.ts';
 import { useSuivi } from '../api.ts';
 
-const VARIANTES: Record<NiveauRisque, 'neutre' | 'orange' | 'rouge'> = {
-  FAIBLE: 'neutre',
-  MOYEN: 'orange',
-  ELEVE: 'rouge',
+/** Le niveau est écrit en tête ; seul « Élevé » prend la couleur de la gravité. */
+const COULEURS_NIVEAU: Record<NiveauRisque, string> = {
+  FAIBLE: 'text-texte-doux',
+  MOYEN: 'text-texte',
+  ELEVE: 'text-meteo-rouge-texte',
 };
 
 /** Risques : ce qui pourrait arriver. Les risques clos restent consultables. */
@@ -49,7 +49,7 @@ export function Risques({ projet, modifiable }: { projet: ProjetDetail; modifiab
 
   return (
     <SectionCarte
-      titre="Risques ouverts"
+      titre="Risques"
       vide="Aucun risque ouvert."
       nombre={ouverts.length}
       action={
@@ -63,13 +63,18 @@ export function Risques({ projet, modifiable }: { projet: ProjetDetail; modifiab
     >
       {erreur && <Alert variante="erreur">{messageErreur(erreur)}</Alert>}
       {ouverts.length > 0 && (
-        <ul className="flex flex-col divide-y divide-bordure">
+        <ul className="flex flex-col divide-y divide-bordure [&>li]:py-2.5">
           {ouverts.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-s">{r.libelle}</span>
-                <span className="flex items-center gap-2 text-xs text-texte-doux">
-                  <Badge variante={VARIANTES[r.niveau]}>{LIBELLES_NIVEAU_RISQUE[r.niveau]}</Badge>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <p className="text-s">
+                  <span className={`font-semibold ${COULEURS_NIVEAU[r.niveau]}`}>
+                    {LIBELLES_NIVEAU_RISQUE[r.niveau]}
+                  </span>
+                  {' · '}
+                  {r.libelle}
+                </p>
+                <span className="text-xs text-texte-doux">
                   identifié le {formaterDate(r.dateIdentification)}
                 </span>
               </div>
@@ -83,7 +88,7 @@ export function Risques({ projet, modifiable }: { projet: ProjetDetail; modifiab
                     Clore
                   </Button>
                   <Button
-                    variante="discret"
+                    variante="fantome"
                     taille="icone"
                     aria-label={`Supprimer le risque ${r.libelle}`}
                     onClick={() => suivi.supprimerRisque.mutate(r.id)}

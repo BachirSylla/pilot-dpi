@@ -2,6 +2,7 @@ import {
   anomaliesFiche,
   type BlocageDetail,
   type JalonDetail,
+  type PhotoProjet,
   type ProjetDetail,
   type ProjetResume,
   type RisqueDetail,
@@ -50,6 +51,8 @@ export interface ContexteLecture {
   role: Role;
   /** Clôture de la dernière réunion clôturée, pour « fiche à jour » */
   derniereCloture: Date | null;
+  /** Photos des projets à cette réunion (par id de projet), pour le mouvement */
+  photos?: Map<string, PhotoProjet>;
 }
 
 export const jour = (d: Date | null): string | null => (d ? d.toISOString().slice(0, 10) : null);
@@ -91,6 +94,8 @@ export function versProjetResume(p: ProjetAvecResume, contexte: ContexteLecture)
     derniereMiseAJour: p.derniereMiseAJour?.toISOString() ?? null,
     responsables,
     ficheAJour: estFicheAJour(p.derniereMiseAJour, contexte.derniereCloture),
+    depuisDerniereReunion: contexte.photos?.get(p.id) ?? null,
+    nouveau: !!contexte.photos && contexte.derniereCloture !== null && !contexte.photos.has(p.id),
     anomalies: anomaliesFiche({
       statut: p.statut,
       meteo: p.meteo,

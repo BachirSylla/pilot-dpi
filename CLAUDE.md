@@ -25,7 +25,8 @@ Porteur du projet : Bachir Sylla (développeur, DPI). Langue du projet : **fran�
 | `apps/api/prisma/migrations/*_contraintes_et_historique/` | CHECK, trigger d'historique, clôture de réunion, vue delta (testé sur PostgreSQL 16) |
 | `docs/04-regles-metier.md` | Règles de cohérence, droits par rôle, calcul des alertes, import Excel |
 | `docs/05-architecture.md` | Architecture modulaire, structure du dépôt, conventions d'API |
-| `docs/06-design-ux.md` | Principes UX et règles de design (le design visuel arrive dans une étape dédiée) |
+| `docs/06-design-ux.md` | Principes UX, contrat de tokens et règles d'usage |
+| `docs/design/` | **Design livré** : direction visuelle, `tokens.css` définitif, maquettes et captures (lire `docs/design/README.md`) |
 | `docs/07-feuille-de-route.md` | Étapes 0 à 6, avec la définition de terminé de chacune |
 | `docs/08-deploiement.md` | Environnements de test et de production |
 | `docs/09-decisions.md` | Journal des décisions et leurs raisons |
@@ -63,7 +64,7 @@ Choix en vigueur (détail et raisons dans `docs/09-decisions.md`) : pnpm 11 · N
 3. **Modules indépendants.** Chaque domaine est un module Nest et un dossier `features/` côté web. Un module ne modifie jamais les tables d'un autre : il passe par son service public ou émet un événement (voir `docs/05-architecture.md`).
 4. **La base garde les règles.** Les contraintes de la migration `contraintes_et_historique` ne sont ni retirées ni contournées. L'application ne remplit **jamais** la table `historique` elle-même : c'est le trigger.
 5. **Toute écriture métier passe par `executerEnTantQue(utilisateurId, tx => …)`** qui ouvre une transaction et positionne `app.utilisateur_id` pour le trigger d'historique.
-6. **Jamais de couleur, taille ou police en dur dans les composants.** Tout passe par les tokens CSS du design system (`apps/web/src/design/tokens.css`). Le design visuel sera appliqué plus tard en remplaçant les tokens.
+6. **Jamais de couleur, taille ou police en dur dans les composants.** Tout passe par les tokens CSS du design system (`apps/web/src/design/tokens.css`, copie de `docs/design/tokens.css`). Réutiliser les composants signature (`components/signature/`). `--meteo-x` sert aux pictogrammes, jamais au texte (`--meteo-x-texte`) ; l'orange ODS est réservé au logo.
 7. **Rien hors périmètre** (voir plus bas), même si c'est « rapide à ajouter ».
 8. **Données fictives uniquement** hors de la production. Le fichier Excel réel n'entre jamais dans le dépôt (dossier `donnees-reelles/` ignoré par Git).
 9. **Tests avec chaque fonctionnalité.** Une règle métier sans test n'est pas terminée.
@@ -121,7 +122,7 @@ Comptes du seed (fictifs) : `mariama.diouf@pilot-dpi.test` (coordinatrice), `awa
 - [ ] Étape 3 — Réunions  ← **prochaine étape**
 - [ ] Étape 4 — Compte rendu & notifications
 - [ ] Étape 5 — Tableau de bord & alertes
-- [ ] Design visuel (étape dédiée, en parallèle des étapes 2-3)
+- [x] Design visuel (branche `design-visuel`, partie de l'étape 2, en attente de fusion)
 - [ ] Étape 6 — Test réel & passation
 
 Coche les étapes au fur et à mesure.
