@@ -4,7 +4,7 @@ Plateforme interne d'ODS pour piloter les projets du DPI et tenir les réunions 
 
 ## Où en est le projet
 
-Étape 1 (socle : authentification, projets, import Excel) terminée et fusionnée. Prochaine étape : mise à jour & historique (voir `docs/07-feuille-de-route.md`).
+Étape 1 (socle : authentification, projets, import Excel) fusionnée. Étape 2 (mise à jour de fiche, jalons, risques, blocages, historique) livrée sur la branche `etape-2-mise-a-jour`. Prochaine étape : réunions (voir `docs/07-feuille-de-route.md`).
 Pour démarrer en local, voir la section « Commandes » de `CLAUDE.md`.
 
 ## Lire les spécifications
