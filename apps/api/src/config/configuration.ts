@@ -33,7 +33,11 @@ export const EnvSchema = z.object({
   ADMIN_MOT_DE_PASSE_TEMPORAIRE: z.preprocess(vide, z.string().min(10).optional()),
   /** Environnement de test (Render) : l'API sert aussi le build du web (D30) */
   SERVIR_WEB: booleen,
-  DOSSIER_WEB: z.string().default(resolve(RACINE_DEPOT, 'apps/web/dist')),
+  // Chemin relatif à la racine du dépôt (ou absolu)
+  DOSSIER_WEB: z
+    .string()
+    .default('apps/web/dist')
+    .transform((chemin) => resolve(RACINE_DEPOT, chemin)),
 });
 
 export type Configuration = z.infer<typeof EnvSchema>;

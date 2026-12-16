@@ -1,0 +1,432 @@
+import {
+  LIBELLES_METEO,
+  LIBELLES_STATUT_PROJET,
+  METEOS,
+  nomComplet,
+  type ProjetResume,
+  STATUTS_PROJET,
+  type TriProjets,
+} from '@pilot-dpi/contrats';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  Upload,
+  X,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { EtatErreur, EtatVide, SqueletteListe } from '../../../components/Etats.tsx';
+import { Button, variantesBouton } from '../../../components/ui/button.tsx';
+import { Card } from '../../../components/ui/card.tsx';
+import { Input } from '../../../components/ui/input.tsx';
+import { Select } from '../../../components/ui/select.tsx';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../../../components/ui/table.tsx';
+import { formaterDate, formaterMontant, formaterRelatif } from '../../../lib/formats.ts';
+import { cn } from '../../../lib/utils.ts';
+import { usePeut } from '../../auth/usePeut.ts';
+import { useClients, useProjets, useUtilisateurs } from '../api.ts';
+import {
+  BadgeMeteo,
+  BadgeStatut,
+  BarreAvancement,
+  IndicateurFiche,
+} from '../composants/Badges.tsx';
+
+const TAILLE_PAGE = 50;
+
+function Puce({
+  actif,
+  onClick,
+  children,
+}: {
+  actif: boolean;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={actif}
+      onClick={onClick}
+      className={cn(
+        'rounded-full border px-3 py-1 text-xs transition-colors',
+        actif
+          ? 'border-accent bg-accent-doux font-medium text-accent'
+          : 'border-bordure bg-surface text-texte hover:bg-surface-2',
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** En-tête de colonne triable : un clic trie, un second inverse le sens. */
+function EnteteTri({
+  colonne,
+  tri,
+  onTrier,
+  children,
+}: {
+  colonne: TriProjets;
+  tri: string;
+  onTrier: (tri: string) => void;
+  children: string;
+}) {
+  const [champ, sens] = tri.split(':');
+  const actif = champ === colonne;
+  const Icone = !actif ? ArrowUpDown : sens === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <TableHead aria-sort={actif ? (sens === 'asc' ? 'ascending' : 'descending') : undefined}>
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 hover:text-texte"
+        onClick={() => onTrier(`${colonne}:${actif && sens === 'asc' ? 'desc' : 'asc'}`)}
+      >
+        {children}
+        <Icone className="size-3" aria-hidden />
+      </button>
+    </TableHead>
+  );
+}
+
+/** Liste des projets (F1). Les filtres vivent dans l'URL, pour partager un lien. */
+export default function ListeProjets() {
+  const [params, setParams] = useSearchParams();
+  const voirBudget = usePeut('voirBudget');
+  const importer = usePeut('importerProjets');
+  const naviguer = useNavigate();
+  const { data: utilisateurs } = useUtilisateurs();
+  const { data: clients } = useClients();
+
+  const lire = (cle: string) => params.get(cle) ?? undefined;
+  const liste = (cle: string) => (params.get(cle) ?? '').split(',').filter(Boolean);
+  const tri = params.get('tri') ?? 'code:asc';
+  const page = Number(params.get('page') ?? 1);
+
+  const [recherche, setRecherche] = useState(lire('recherche') ?? '');
+  const projets = useProjets({
+    recherche: lire('recherche'),
+    statut: lire('statut'),
+    meteo: lire('meteo'),
+    responsableId: lire('responsableId'),
+    clientId: lire('clientId'),
+    aCompleter: lire('aCompleter'),
+    tri,
+    page,
+    taille: TAILLE_PAGE,
+  });
+
+  const modifier = (changements: Record<string, string | undefined>) => {
+    const suivants = new URLSearchParams(params);
+    for (const [cle, valeur] of Object.entries(changements)) {
+      if (valeur) suivants.set(cle, valeur);
+      else suivants.delete(cle);
+    }
+    if (!('page' in changements)) suivants.delete('page');
+    setParams(suivants, { replace: true });
+  };
+
+  // Recherche avec anti-rebond
+  useEffect(() => {
+    const minuteur = setTimeout(() => {
+      if ((params.get('recherche') ?? '') !== recherche.trim()) {
+        modifier({ recherche: recherche.trim() || undefined });
+      }
+    }, 300);
+    return () => clearTimeout(minuteur);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seule la saisie déclenche la recherche
+  }, [recherche]);
+
+  const basculer = (cle: string, valeur: string) => {
+    const actuelles = liste(cle);
+    const suivantes = actuelles.includes(valeur)
+      ? actuelles.filter((v) => v !== valeur)
+      : [...actuelles, valeur];
+    modifier({ [cle]: suivantes.join(',') || undefined });
+  };
+
+  const filtresActifs = [
+    'recherche',
+    'statut',
+    'meteo',
+    'responsableId',
+    'clientId',
+    'aCompleter',
+  ].some((c) => params.has(c));
+
+  const resultat = projets.data;
+  const responsablesTexte = (p: ProjetResume) =>
+    p.responsables.length ? p.responsables.map(nomComplet).join(', ') : '—';
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Projets</h1>
+          {resultat && (
+            <p className="text-s text-texte-doux">
+              {resultat.total} projet{resultat.total > 1 ? 's' : ''}
+              {filtresActifs ? ' correspondant aux filtres' : ''}
+            </p>
+          )}
+        </div>
+        {importer && (
+          <Link to="/administration" className={variantesBouton({ variante: 'contour' })}>
+            <Upload aria-hidden /> Importer
+          </Link>
+        )}
+      </div>
+
+      {/* Filtres */}
+      <Card className="flex flex-col gap-3 p-4">
+        <div className="flex flex-wrap gap-3">
+          <div className="relative min-w-56 flex-1">
+            <Search className="absolute top-2.5 left-3 size-4 text-texte-doux" aria-hidden />
+            <Input
+              type="search"
+              placeholder="Chercher par nom ou par code"
+              aria-label="Chercher un projet"
+              className="pl-9"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+            />
+          </div>
+          <Select
+            aria-label="Filtrer par responsable"
+            value={lire('responsableId') ?? ''}
+            onChange={(e) => modifier({ responsableId: e.target.value || undefined })}
+          >
+            <option value="">Tous les responsables</option>
+            {utilisateurs
+              ?.filter((u) => u.actif)
+              .map((u) => (
+                <option key={u.id} value={u.id}>
+                  {nomComplet(u)}
+                </option>
+              ))}
+          </Select>
+          <Select
+            aria-label="Filtrer par client"
+            value={lire('clientId') ?? ''}
+            onChange={(e) => modifier({ clientId: e.target.value || undefined })}
+          >
+            <option value="">Tous les clients</option>
+            {clients?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nom}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filtres rapides"
+        >
+          {STATUTS_PROJET.map((s) => (
+            <Puce key={s} actif={liste('statut').includes(s)} onClick={() => basculer('statut', s)}>
+              {LIBELLES_STATUT_PROJET[s]}
+            </Puce>
+          ))}
+          <span className="mx-1 h-5 w-px bg-bordure" aria-hidden />
+          {METEOS.map((m) => (
+            <Puce key={m} actif={liste('meteo').includes(m)} onClick={() => basculer('meteo', m)}>
+              {LIBELLES_METEO[m]}
+            </Puce>
+          ))}
+          <span className="mx-1 h-5 w-px bg-bordure" aria-hidden />
+          <Puce
+            actif={params.get('aCompleter') === 'true'}
+            onClick={() =>
+              modifier({ aCompleter: params.get('aCompleter') === 'true' ? undefined : 'true' })
+            }
+          >
+            Fiches à compléter
+          </Puce>
+          {filtresActifs && (
+            <Button
+              variante="discret"
+              taille="petite"
+              onClick={() => {
+                setRecherche('');
+                setParams(params.has('tri') ? { tri } : {}, { replace: true });
+              }}
+            >
+              <X aria-hidden /> Effacer les filtres
+            </Button>
+          )}
+        </div>
+      </Card>
+
+      {projets.isPending ? (
+        <SqueletteListe />
+      ) : projets.isError ? (
+        <EtatErreur erreur={projets.error} reessayer={() => void projets.refetch()} />
+      ) : resultat && resultat.total === 0 ? (
+        <EtatVide
+          titre={
+            filtresActifs ? 'Aucun projet ne correspond aux filtres' : 'Aucun projet pour le moment'
+          }
+        >
+          {!filtresActifs && importer && (
+            <Link to="/administration" className={variantesBouton({ variante: 'lien' })}>
+              Importer le fichier Excel des projets
+            </Link>
+          )}
+        </EtatVide>
+      ) : (
+        resultat && (
+          <>
+            {/* Tableau (ordinateur) */}
+            <Card className="hidden md:block">
+              <Table>
+                <TableHeader>
+                  <tr>
+                    <EnteteTri colonne="code" tri={tri} onTrier={(t) => modifier({ tri: t })}>
+                      Code
+                    </EnteteTri>
+                    <EnteteTri colonne="nom" tri={tri} onTrier={(t) => modifier({ tri: t })}>
+                      Projet
+                    </EnteteTri>
+                    <TableHead>Responsable(s)</TableHead>
+                    <TableHead>Statut</TableHead>
+                    <EnteteTri colonne="meteo" tri={tri} onTrier={(t) => modifier({ tri: t })}>
+                      Météo
+                    </EnteteTri>
+                    <EnteteTri colonne="avancement" tri={tri} onTrier={(t) => modifier({ tri: t })}>
+                      Avancement
+                    </EnteteTri>
+                    <EnteteTri
+                      colonne="dateFinPrevue"
+                      tri={tri}
+                      onTrier={(t) => modifier({ tri: t })}
+                    >
+                      Fin prévue
+                    </EnteteTri>
+                    <EnteteTri
+                      colonne="derniereMiseAJour"
+                      tri={tri}
+                      onTrier={(t) => modifier({ tri: t })}
+                    >
+                      Mise à jour
+                    </EnteteTri>
+                    <TableHead>Fiche</TableHead>
+                    {voirBudget && <TableHead className="text-right">Budget prévu</TableHead>}
+                  </tr>
+                </TableHeader>
+                <TableBody>
+                  {resultat.elements.map((p) => (
+                    <TableRow
+                      key={p.id}
+                      className="cursor-pointer"
+                      onClick={() => naviguer(`/projets/${p.code}`)}
+                    >
+                      <TableCell className="font-chiffres text-texte-doux">{p.code}</TableCell>
+                      <TableCell>
+                        <Link
+                          to={`/projets/${p.code}`}
+                          className="font-medium hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {p.nom}
+                        </Link>
+                        {p.client && <p className="text-xs text-texte-doux">{p.client.nom}</p>}
+                      </TableCell>
+                      <TableCell className="text-s">{responsablesTexte(p)}</TableCell>
+                      <TableCell>
+                        <BadgeStatut statut={p.statut} />
+                      </TableCell>
+                      <TableCell>
+                        <BadgeMeteo meteo={p.meteo} />
+                      </TableCell>
+                      <TableCell>
+                        <BarreAvancement valeur={p.avancement} />
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {formaterDate(p.dateFinPrevue)}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-texte-doux">
+                        {formaterRelatif(p.derniereMiseAJour)}
+                      </TableCell>
+                      <TableCell>
+                        <IndicateurFiche anomalies={p.anomalies} ficheAJour={p.ficheAJour} />
+                      </TableCell>
+                      {voirBudget && (
+                        <TableCell className="text-right whitespace-nowrap">
+                          {formaterMontant(p.budgetPrevu)}
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
+
+            {/* Cartes (mobile) */}
+            <ul className="flex flex-col gap-2 md:hidden">
+              {resultat.elements.map((p) => (
+                <li key={p.id}>
+                  <Link to={`/projets/${p.code}`}>
+                    <Card className="flex flex-col gap-2 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-xs text-texte-doux">{p.code}</p>
+                          <p className="font-medium">{p.nom}</p>
+                        </div>
+                        <BadgeMeteo meteo={p.meteo} />
+                      </div>
+                      <BarreAvancement valeur={p.avancement} />
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-texte-doux">
+                        <BadgeStatut statut={p.statut} />
+                        <span>{responsablesTexte(p)}</span>
+                        <IndicateurFiche anomalies={p.anomalies} ficheAJour={p.ficheAJour} />
+                      </div>
+                    </Card>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            {resultat.total > TAILLE_PAGE && (
+              <nav aria-label="Pagination" className="flex items-center justify-end gap-2 text-s">
+                <span className="text-texte-doux">
+                  {(page - 1) * TAILLE_PAGE + 1}–{Math.min(page * TAILLE_PAGE, resultat.total)} sur{' '}
+                  {resultat.total}
+                </span>
+                <Button
+                  variante="contour"
+                  taille="icone"
+                  aria-label="Page précédente"
+                  disabled={page <= 1}
+                  onClick={() => modifier({ page: String(page - 1) })}
+                >
+                  <ChevronLeft aria-hidden />
+                </Button>
+                <Button
+                  variante="contour"
+                  taille="icone"
+                  aria-label="Page suivante"
+                  disabled={page * TAILLE_PAGE >= resultat.total}
+                  onClick={() => modifier({ page: String(page + 1) })}
+                >
+                  <ChevronRight aria-hidden />
+                </Button>
+              </nav>
+            )}
+          </>
+        )
+      )}
+    </div>
+  );
+}

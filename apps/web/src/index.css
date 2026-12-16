@@ -1,0 +1,84 @@
+@import 'tailwindcss';
+@import './design/tokens.css';
+
+/*
+ * Tailwind ne connaît QUE les tokens : la palette, les tailles et les rayons par défaut
+ * sont retirés, pour qu'aucune valeur en dur ne puisse entrer dans un composant.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-fond: var(--couleur-fond);
+  --color-surface: var(--couleur-surface);
+  --color-surface-2: var(--couleur-surface-2);
+  --color-bordure: var(--couleur-bordure);
+  --color-texte: var(--couleur-texte);
+  --color-texte-doux: var(--couleur-texte-doux);
+  --color-texte-inverse: var(--couleur-texte-inverse);
+  --color-accent: var(--couleur-accent);
+  --color-accent-doux: var(--couleur-accent-doux);
+  --color-accent-texte: var(--couleur-accent-texte);
+  --color-meteo-vert: var(--meteo-vert);
+  --color-meteo-vert-fond: var(--meteo-vert-fond);
+  --color-meteo-orange: var(--meteo-orange);
+  --color-meteo-orange-fond: var(--meteo-orange-fond);
+  --color-meteo-rouge: var(--meteo-rouge);
+  --color-meteo-rouge-fond: var(--meteo-rouge-fond);
+  --color-nouveau: var(--couleur-nouveau);
+  --color-nouveau-fond: var(--couleur-nouveau-fond);
+  --color-delta-hausse: var(--delta-hausse);
+  --color-delta-baisse: var(--delta-baisse);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-*: initial;
+  --font-titre: var(--police-titre);
+  --font-texte: var(--police-texte);
+  --font-chiffres: var(--police-chiffres);
+
+  --text-*: initial;
+  --text-xs: var(--taille-xs);
+  --text-s: var(--taille-s);
+  --text-m: var(--taille-m);
+  --text-l: var(--taille-l);
+  --text-xl: var(--taille-xl);
+  --text-2xl: var(--taille-2xl);
+  --text-affiche: var(--taille-affiche);
+
+  --radius-*: initial;
+  --radius-s: var(--rayon-s);
+  --radius-m: var(--rayon-m);
+  --radius-l: var(--rayon-l);
+  --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-1: var(--ombre-1);
+  --shadow-2: var(--ombre-2);
+
+  /* p-4 = 4 × --espace-1 : l'échelle d'espacement suit le token de base */
+  --spacing: var(--espace-1);
+
+  --ease-standard: var(--courbe-standard);
+  --default-transition-duration: var(--duree-normale);
+  --default-transition-timing-function: var(--courbe-standard);
+}
+
+@layer base {
+  html {
+    background: var(--couleur-fond);
+    color: var(--couleur-texte);
+    font-family: var(--police-texte);
+    font-size: var(--taille-m);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--police-titre);
+  }
+  :focus-visible {
+    outline: 2px solid var(--couleur-accent);
+    outline-offset: 2px;
+  }
+  * {
+    border-color: var(--couleur-bordure);
+  }
+}

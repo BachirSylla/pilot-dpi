@@ -1,0 +1,153 @@
+/*
+ * PILOT DPI — tokens du design system (contrat : docs/06-design-ux.md)
+ *
+ * VALEURS PROVISOIRES, neutres (gris, accent bleu sobre), en attendant l'étape Design.
+ * Appliquer le design = remplacer ce fichier. Les composants n'utilisent QUE ces variables :
+ * aucune couleur, taille ou police en dur ailleurs (règle d'or n° 6).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Couleurs de base */
+  --couleur-fond: #f6f7f9;
+  --couleur-surface: #ffffff;
+  --couleur-surface-2: #eef0f3;
+  --couleur-bordure: #d9dde3;
+  --couleur-texte: #1b1f24;
+  --couleur-texte-doux: #5b6472;
+  --couleur-texte-inverse: #ffffff;
+  --couleur-accent: #2f5aa8;
+  --couleur-accent-doux: #e6edf8;
+  --couleur-accent-texte: #ffffff;
+
+  /* Sémantique (réservée à la météo, à la gravité et au mouvement) */
+  --meteo-vert: #1f7a3a;
+  --meteo-vert-fond: #e3f3e8;
+  --meteo-orange: #9a5a00;
+  --meteo-orange-fond: #fdf0dc;
+  --meteo-rouge: #b4232c;
+  --meteo-rouge-fond: #fbe5e6;
+  --couleur-nouveau: #6b3fa0;
+  --couleur-nouveau-fond: #f0e8fa;
+  --delta-hausse: #1f7a3a;
+  --delta-baisse: #b4232c;
+
+  /* Typographie */
+  --police-titre: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --police-texte: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --police-chiffres: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --taille-xs: 0.75rem;
+  --taille-s: 0.875rem;
+  --taille-m: 1rem;
+  --taille-l: 1.125rem;
+  --taille-xl: 1.375rem;
+  --taille-2xl: 1.75rem;
+  --taille-affiche: 2.75rem;
+
+  /* Formes et espaces */
+  --rayon-s: 0.25rem;
+  --rayon-m: 0.5rem;
+  --rayon-l: 0.875rem;
+  --ombre-1: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  --ombre-2: 0 8px 24px rgb(16 24 40 / 0.12);
+  --espace-1: 0.25rem;
+  --espace-2: 0.5rem;
+  --espace-3: 0.75rem;
+  --espace-4: 1rem;
+  --espace-5: 1.25rem;
+  --espace-6: 1.5rem;
+  --espace-7: 2rem;
+  --espace-8: 2.5rem;
+  --espace-9: 3rem;
+  --espace-10: 4rem;
+
+  /* Mouvement */
+  --duree-rapide: 120ms;
+  --duree-normale: 220ms;
+  --courbe-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Thème sombre : mêmes noms, autres valeurs */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --couleur-fond: #111418;
+  --couleur-surface: #191d23;
+  --couleur-surface-2: #222830;
+  --couleur-bordure: #333b46;
+  --couleur-texte: #e8ebef;
+  --couleur-texte-doux: #a3acb9;
+  --couleur-texte-inverse: #111418;
+  --couleur-accent: #7aa2e8;
+  --couleur-accent-doux: #1e2b42;
+  --couleur-accent-texte: #0d1626;
+  --meteo-vert: #5fcf84;
+  --meteo-vert-fond: #12301c;
+  --meteo-orange: #f0b45a;
+  --meteo-orange-fond: #3a2a10;
+  --meteo-rouge: #f2777e;
+  --meteo-rouge-fond: #3d1518;
+  --couleur-nouveau: #c4a3f0;
+  --couleur-nouveau-fond: #2c1f40;
+  --delta-hausse: #5fcf84;
+  --delta-baisse: #f2777e;
+  --ombre-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --ombre-2: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+/* Thème système par défaut : sombre si le poste l'est, sauf choix explicite « clair » */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --couleur-fond: #111418;
+    --couleur-surface: #191d23;
+    --couleur-surface-2: #222830;
+    --couleur-bordure: #333b46;
+    --couleur-texte: #e8ebef;
+    --couleur-texte-doux: #a3acb9;
+    --couleur-texte-inverse: #111418;
+    --couleur-accent: #7aa2e8;
+    --couleur-accent-doux: #1e2b42;
+    --couleur-accent-texte: #0d1626;
+    --meteo-vert: #5fcf84;
+    --meteo-vert-fond: #12301c;
+    --meteo-orange: #f0b45a;
+    --meteo-orange-fond: #3a2a10;
+    --meteo-rouge: #f2777e;
+    --meteo-rouge-fond: #3d1518;
+    --couleur-nouveau: #c4a3f0;
+    --couleur-nouveau-fond: #2c1f40;
+    --delta-hausse: #5fcf84;
+    --delta-baisse: #f2777e;
+    --ombre-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --ombre-2: 0 8px 24px rgb(0 0 0 / 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duree-rapide: 0ms;
+    --duree-normale: 0ms;
+  }
+}
+
+/* Variables attendues par shadcn/ui : elles pointent vers les tokens */
+:root {
+  --background: var(--couleur-fond);
+  --foreground: var(--couleur-texte);
+  --card: var(--couleur-surface);
+  --card-foreground: var(--couleur-texte);
+  --primary: var(--couleur-accent);
+  --primary-foreground: var(--couleur-accent-texte);
+  --secondary: var(--couleur-surface-2);
+  --secondary-foreground: var(--couleur-texte);
+  --muted: var(--couleur-surface-2);
+  --muted-foreground: var(--couleur-texte-doux);
+  --accent: var(--couleur-accent-doux);
+  --accent-foreground: var(--couleur-texte);
+  --destructive: var(--meteo-rouge);
+  --border: var(--couleur-bordure);
+  --input: var(--couleur-bordure);
+  --ring: var(--couleur-accent);
+  --radius: var(--rayon-m);
+}

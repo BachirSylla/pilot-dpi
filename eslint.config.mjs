@@ -38,6 +38,15 @@ export default tseslint.config(
     },
   },
   {
+    // Fichiers d'assemblage (routes, fournisseurs) et composants shadcn/ui qui exportent leurs variantes
+    files: [
+      'apps/web/src/app/**/*.tsx',
+      'apps/web/src/components/ui/**/*.tsx',
+      'apps/web/src/test/**/*.tsx',
+    ],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: ['**/*.{spec,test,e2e-spec}.{ts,tsx}'],
     languageOptions: { globals: globals.vitest },
   },
