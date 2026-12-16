@@ -1,12 +1,15 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { appelApi } from '../../lib/api.ts';
-import { FileEnregistrement } from './fileEnregistrement.ts';
+import { cleFile, FileEnregistrement } from './fileEnregistrement.ts';
 
-/** File d'enregistrement de la séance n° `numero`, rejouée au retour du réseau. */
-export function useFileEnregistrement(numero: number) {
+/**
+ * File d'enregistrement de la séance n° `numero`, propre à l'utilisateur connecté,
+ * rejouée au retour du réseau.
+ */
+export function useFileEnregistrement(numero: number, utilisateurId: string) {
   const [file] = useState(
     () =>
-      new FileEnregistrement(`pilot-dpi.seance.${numero}`, (chemin, corps) =>
+      new FileEnregistrement(cleFile(utilisateurId, numero), (chemin, corps) =>
         appelApi<void>(chemin, { methode: 'PATCH', corps }),
       ),
   );

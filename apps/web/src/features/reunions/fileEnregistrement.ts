@@ -23,6 +23,72 @@ export interface EtatFile {
 }
 
 export const DELAI_ANTI_REBOND = 800;
+
+/**
+ * Les files sont rangées par utilisateur (`pilot-dpi.seance.<utilisateur>.<numéro>`) :
+ * une file n'est jamais rejouée par un autre compte que celui qui a saisi les notes.
+ */
+const PREFIXE_STOCKAGE = 'pilot-dpi.seance.';
+export const cleFile = (utilisateurId: string, numero: number): string =>
+  `${PREFIXE_STOCKAGE}${utilisateurId}.${numero}`;
+
+const stockageParDefaut = (): Storage | null =>
+  typeof localStorage === 'undefined' ? null : localStorage;
+
+function clesFiles(stockage: Storage | null, utilisateurId?: string): string[] {
+  if (!stockage) return [];
+  const prefixe = utilisateurId ? `${PREFIXE_STOCKAGE}${utilisateurId}.` : PREFIXE_STOCKAGE;
+  const cles: string[] = [];
+  for (let i = 0; i < stockage.length; i++) {
+    const cle = stockage.key(i);
+    if (cle?.startsWith(prefixe)) cles.push(cle);
+  }
+  return cles;
+}
+
+/** Nombre de notes (une par projet ou point divers) pas encore envoyées par cet utilisateur. */
+export function compterNotesEnAttente(
+  utilisateurId: string,
+  stockage: Storage | null = stockageParDefaut(),
+): number {
+  return clesFiles(stockage, utilisateurId).reduce((total, cle) => {
+    try {
+      return total + Object.keys(JSON.parse(stockage?.getItem(cle) ?? '{}') as object).length;
+    } catch {
+      return total;
+    }
+  }, 0);
+}
+
+/** Tente d'envoyer les files de cet utilisateur ; renvoie le nombre de notes restées en attente. */
+export async function envoyerNotesEnAttente(
+  utilisateurId: string,
+  envoyer: Envoyer,
+  stockage: Storage | null = stockageParDefaut(),
+): Promise<number> {
+  for (const cle of clesFiles(stockage, utilisateurId)) {
+    const file = new FileEnregistrement(cle, envoyer, stockage, false);
+    await file.toutEnvoyer();
+    file.arreter();
+  }
+  return compterNotesEnAttente(utilisateurId, stockage);
+}
+
+/**
+ * À la déconnexion : supprime les files de cet utilisateur, et celles de l'ancien format
+ * sans utilisateur, que plus personne ne doit rejouer.
+ */
+export function viderNotesEnAttente(
+  utilisateurId: string,
+  stockage: Storage | null = stockageParDefaut(),
+): void {
+  const anciennes = clesFiles(stockage).filter((c) =>
+    /^\d+$/.test(c.slice(PREFIXE_STOCKAGE.length)),
+  );
+  for (const cle of [...clesFiles(stockage, utilisateurId), ...anciennes]) {
+    stockage?.removeItem(cle);
+  }
+}
 const DELAI_NOUVEL_ESSAI = 5_000;
 
 export class FileEnregistrement {
@@ -36,9 +102,8 @@ export class FileEnregistrement {
   constructor(
     private readonly cleStockage: string,
     private readonly envoyer: Envoyer,
-    private readonly stockage: Storage | null = typeof localStorage === 'undefined'
-      ? null
-      : localStorage,
+    private readonly stockage: Storage | null = stockageParDefaut(),
+    repriseAutomatique = true,
   ) {
     try {
       const sauvegarde = this.stockage?.getItem(cleStockage);
@@ -55,7 +120,7 @@ export class FileEnregistrement {
       erreur: null,
     };
     // Une saisie restée en file (rechargement, coupure) repart tout de suite
-    if (this.entrees.size) this.planifierNouvelEssai(0);
+    if (this.entrees.size && repriseAutomatique) this.planifierNouvelEssai(0);
   }
 
   get etat(): EtatFile {

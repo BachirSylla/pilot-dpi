@@ -1,5 +1,12 @@
 import { ErreurApi } from '../../../lib/api.ts';
-import { DELAI_ANTI_REBOND, FileEnregistrement } from '../fileEnregistrement.ts';
+import {
+  cleFile,
+  compterNotesEnAttente,
+  DELAI_ANTI_REBOND,
+  envoyerNotesEnAttente,
+  FileEnregistrement,
+  viderNotesEnAttente,
+} from '../fileEnregistrement.ts';
 
 function stockageMemoire(): Storage {
   const donnees = new Map<string, string>();
@@ -89,5 +96,47 @@ describe('Enregistrement automatique de la séance (F3)', () => {
     expect(file.etat.erreur).toMatch(/clôturée/);
     await vi.advanceTimersByTimeAsync(10_000);
     expect(envoyer).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('File rattachée à l’utilisateur connecté', () => {
+  const AWA = 'awa';
+  const MOUSSA = 'moussa';
+
+  it('les notes d’un utilisateur ne sont ni comptées, ni envoyées, ni vidées pour un autre', async () => {
+    const stockage = stockageMemoire();
+    stockage.setItem(
+      cleFile(AWA, 4),
+      JSON.stringify({ '/r/P001': { traite: true }, '/r/P002': { pointsAbordes: 'x' } }),
+    );
+    stockage.setItem(cleFile(AWA, 3), JSON.stringify({ '/r/P003': { traite: true } }));
+    expect(compterNotesEnAttente(AWA, stockage)).toBe(3);
+    expect(compterNotesEnAttente(MOUSSA, stockage)).toBe(0);
+
+    const envoyer = vi.fn(() => Promise.resolve());
+    expect(await envoyerNotesEnAttente(MOUSSA, envoyer, stockage)).toBe(0);
+    expect(envoyer).not.toHaveBeenCalled();
+
+    viderNotesEnAttente(MOUSSA, stockage);
+    expect(compterNotesEnAttente(AWA, stockage)).toBe(3);
+  });
+
+  it('avant la déconnexion, on tente l’envoi ; ce qui reste est compté puis vidé', async () => {
+    const stockage = stockageMemoire();
+    stockage.setItem(
+      cleFile(AWA, 4),
+      JSON.stringify({ '/r/P001': { traite: true }, '/r/P002': { pointsAbordes: 'x' } }),
+    );
+    // Ancien format, sans utilisateur : plus personne ne doit le rejouer
+    stockage.setItem('pilot-dpi.seance.4', JSON.stringify({ '/r/P009': { traite: true } }));
+    const envoyer = vi.fn((chemin: string) =>
+      chemin === '/r/P001' ? Promise.resolve() : Promise.reject(new TypeError('hors ligne')),
+    );
+    expect(await envoyerNotesEnAttente(AWA, envoyer, stockage)).toBe(1);
+    expect(envoyer).toHaveBeenCalledTimes(2);
+
+    viderNotesEnAttente(AWA, stockage);
+    expect(compterNotesEnAttente(AWA, stockage)).toBe(0);
+    expect(stockage.getItem('pilot-dpi.seance.4')).toBeNull();
   });
 });

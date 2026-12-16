@@ -17,7 +17,8 @@ import { SqueletteListe } from '../components/Etats.tsx';
 import { Logo } from '../components/signature/Logo.tsx';
 import { Button } from '../components/ui/button.tsx';
 import { cn } from '../lib/utils.ts';
-import { useDeconnexion, useMoi } from '../features/auth/api.ts';
+import { useMoi } from '../features/auth/api.ts';
+import { useSortie } from '../features/auth/useSortie.tsx';
 import { usePeut } from '../features/auth/usePeut.ts';
 import { type Theme, useTheme } from './theme.ts';
 
@@ -32,7 +33,7 @@ const LIBELLES_THEME: Record<Theme, string> = {
 export function Layout() {
   const { data: moi } = useMoi();
   const administrer = usePeut('administrer');
-  const deconnexion = useDeconnexion();
+  const sortie = useSortie();
   const naviguer = useNavigate();
   const [theme, changerTheme] = useTheme();
   const IconeTheme = ICONES_THEME[theme];
@@ -111,9 +112,8 @@ export function Layout() {
             <button
               type="button"
               className={classeIconeNav}
-              onClick={() =>
-                deconnexion.mutate(undefined, { onSettled: () => naviguer('/connexion') })
-              }
+              onClick={sortie.demander}
+              disabled={sortie.verification}
               title="Se déconnecter"
               aria-label="Se déconnecter"
             >
@@ -142,9 +142,8 @@ export function Layout() {
             <Button
               variante="fantome"
               taille="icone"
-              onClick={() =>
-                deconnexion.mutate(undefined, { onSettled: () => naviguer('/connexion') })
-              }
+              onClick={sortie.demander}
+              disabled={sortie.verification}
               aria-label="Se déconnecter"
             >
               <LogOut aria-hidden />
@@ -181,6 +180,7 @@ export function Layout() {
           </NavLink>
         ))}
       </nav>
+      {sortie.dialogue}
     </div>
   );
 }

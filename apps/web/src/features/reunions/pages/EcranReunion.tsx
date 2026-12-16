@@ -13,6 +13,7 @@ import {
   formaterRelatif,
 } from '../../../lib/formats.ts';
 import { cn } from '../../../lib/utils.ts';
+import { useMoi } from '../../auth/api.ts';
 import { usePeut } from '../../auth/usePeut.ts';
 import { cleSeance, useReunions, useSaisieSeance, useSeance } from '../api.ts';
 import { cheminNotes, ContexteFile } from '../contexte.ts';
@@ -36,8 +37,14 @@ type Vue = { type: 'projet'; code: string } | { type: 'actions' | 'transverses' 
  */
 export default function EcranReunion() {
   const numero = Number(useParams().numero);
+  const { data: moi } = useMoi();
+  // La file des notes est propre au compte : on attend de savoir qui est connecté
+  return moi ? <EcranSeance key={moi.id} numero={numero} utilisateurId={moi.id} /> : null;
+}
+
+function EcranSeance({ numero, utilisateurId }: { numero: number; utilisateurId: string }) {
   const requete = useSeance(numero);
-  const { file, etat } = useFileEnregistrement(numero);
+  const { file, etat } = useFileEnregistrement(numero, utilisateurId);
 
   return (
     <ModeProjection className="flex flex-col">
