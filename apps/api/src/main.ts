@@ -1,13 +1,16 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
+import { chargerEnv } from './config/charger-env.js';
+import { CONFIGURATION, type Configuration } from './config/configuration.js';
 import { configurerApplication } from './configurer-application.js';
 
 async function demarrer(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  chargerEnv();
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   configurerApplication(app);
-  // La validation Zod des variables d'environnement arrive à l'étape 1
-  const port = Number(process.env.PORT ?? 3000);
-  await app.listen(port);
+  app.enableShutdownHooks();
+  await app.listen(app.get<Configuration>(CONFIGURATION).PORT);
 }
 
 await demarrer();
