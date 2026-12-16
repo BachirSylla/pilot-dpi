@@ -1,10 +1,14 @@
 import {
   anomaliesFiche,
+  type BlocageDetail,
+  type JalonDetail,
   type ProjetDetail,
   type ProjetResume,
+  type RisqueDetail,
   type Role,
+  type ValeursDerniereReunion,
 } from '@pilot-dpi/contrats';
-import type { Prisma } from '../../generated/prisma/client.js';
+import type { Blocage, Jalon, Prisma, Risque } from '../../generated/prisma/client.js';
 
 export const INCLURE_RESUME = {
   client: { select: { id: true, nom: true, sigle: true } },
@@ -13,20 +17,34 @@ export const INCLURE_RESUME = {
   },
 } satisfies Prisma.ProjetInclude;
 
+/** Blocage avec les projets qu'il touche (lecture). */
+export const INCLURE_BLOCAGE = {
+  projets: {
+    include: { projet: { select: { code: true, nom: true } } },
+    orderBy: { projet: { code: 'asc' } },
+  },
+} satisfies Prisma.BlocageInclude;
+
 export const INCLURE_DETAIL = {
   ...INCLURE_RESUME,
   jalons: { orderBy: [{ ordre: 'asc' }, { dateFinPrevue: 'asc' }] },
-  risques: { where: { statut: 'OUVERT' }, orderBy: { dateIdentification: 'desc' } },
-  blocages: { where: { blocage: { statut: 'OUVERT' } }, include: { blocage: true } },
+  // OUVERT avant CLOS (ordre de l'énumération)
+  risques: { orderBy: [{ statut: 'asc' }, { dateIdentification: 'desc' }] },
+  // Lectures croisées en lecture seule (modules blocages et actions)
+  blocages: {
+    where: { blocage: { statut: 'OUVERT' } },
+    include: { blocage: { include: INCLURE_BLOCAGE } },
+  },
   actions: {
     where: { statut: { in: ['A_FAIRE', 'EN_COURS'] } },
     orderBy: { echeance: 'asc' },
-    include: { responsable: { select: { prenom: true, nom: true } } },
+    include: { responsable: { select: { id: true, prenom: true, nom: true } } },
   },
 } satisfies Prisma.ProjetInclude;
 
 type ProjetAvecResume = Prisma.ProjetGetPayload<{ include: typeof INCLURE_RESUME }>;
 type ProjetAvecDetail = Prisma.ProjetGetPayload<{ include: typeof INCLURE_DETAIL }>;
+type BlocageAvecProjets = Blocage & Prisma.BlocageGetPayload<{ include: typeof INCLURE_BLOCAGE }>;
 
 export interface ContexteLecture {
   role: Role;
@@ -34,7 +52,7 @@ export interface ContexteLecture {
   derniereCloture: Date | null;
 }
 
-const jour = (d: Date | null): string | null => (d ? d.toISOString().slice(0, 10) : null);
+export const jour = (d: Date | null): string | null => (d ? d.toISOString().slice(0, 10) : null);
 const nombre = (d: Prisma.Decimal | null): number | null => (d === null ? null : d.toNumber());
 
 /** Fiche à jour pour la prochaine réunion (docs/04-regles-metier.md §1). */
@@ -90,7 +108,50 @@ export function versProjetResume(p: ProjetAvecResume, contexte: ContexteLecture)
   return resume;
 }
 
-export function versProjetDetail(p: ProjetAvecDetail, contexte: ContexteLecture): ProjetDetail {
+export function versJalonDetail(j: Jalon): JalonDetail {
+  return {
+    id: j.id,
+    libelle: j.libelle,
+    ordre: j.ordre,
+    statut: j.statut,
+    dateDebut: jour(j.dateDebut),
+    dateFinPrevue: jour(j.dateFinPrevue) ?? '',
+    dateFinReelle: jour(j.dateFinReelle),
+  };
+}
+
+export function versRisqueDetail(r: Risque): RisqueDetail {
+  return {
+    id: r.id,
+    libelle: r.libelle,
+    description: r.description,
+    niveau: r.niveau,
+    statut: r.statut,
+    planTraitement: r.planTraitement,
+    dateIdentification: r.dateIdentification.toISOString(),
+    dateCloture: r.dateCloture?.toISOString() ?? null,
+  };
+}
+
+export function versBlocageDetail(b: BlocageAvecProjets): BlocageDetail {
+  return {
+    id: b.id,
+    libelle: b.libelle,
+    description: b.description,
+    categorie: b.categorie,
+    transverse: b.transverse,
+    statut: b.statut,
+    dateOuverture: b.dateOuverture.toISOString(),
+    dateResolution: b.dateResolution?.toISOString() ?? null,
+    projets: b.projets.map(({ projet }) => ({ code: projet.code, nom: projet.nom })),
+  };
+}
+
+export function versProjetDetail(
+  p: ProjetAvecDetail,
+  contexte: ContexteLecture,
+  derniereReunion: ValeursDerniereReunion | null,
+): ProjetDetail {
   return {
     ...versProjetResume(p, contexte),
     description: p.description,
@@ -99,26 +160,16 @@ export function versProjetDetail(p: ProjetAvecDetail, contexte: ContexteLecture)
     faitMarquant: p.faitMarquant,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
-    jalons: p.jalons.map((j) => ({
-      id: j.id,
-      libelle: j.libelle,
-      statut: j.statut,
-      dateFinPrevue: jour(j.dateFinPrevue) ?? '',
-      dateFinReelle: jour(j.dateFinReelle),
-    })),
-    risquesOuverts: p.risques.map((r) => ({ id: r.id, libelle: r.libelle, niveau: r.niveau })),
-    blocagesOuverts: p.blocages.map(({ blocage: b }) => ({
-      id: b.id,
-      libelle: b.libelle,
-      categorie: b.categorie,
-      transverse: b.transverse,
-    })),
+    jalons: p.jalons.map(versJalonDetail),
+    risques: p.risques.map(versRisqueDetail),
+    blocagesOuverts: p.blocages.map(({ blocage }) => versBlocageDetail(blocage)),
     actionsOuvertes: p.actions.map((a) => ({
       id: a.id,
       libelle: a.libelle,
       statut: a.statut,
       echeance: jour(a.echeance) ?? '',
-      responsable: `${a.responsable.prenom} ${a.responsable.nom.toUpperCase()}`,
+      responsable: a.responsable,
     })),
+    derniereReunion,
   };
 }

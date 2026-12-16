@@ -7,6 +7,8 @@ import type { Role } from './enums.js';
 export type Permission =
   | 'voirBudget'
   | 'creerProjet'
+  | 'modifierInformationsProjet'
+  | 'gererResponsablesProjet'
   | 'importerProjets'
   | 'gererUtilisateurs'
   | 'gererClients'
@@ -16,6 +18,8 @@ export type Permission =
 const DROITS: Record<Permission, readonly Role[]> = {
   voirBudget: ['COORDINATEUR'],
   creerProjet: ['COORDINATEUR'],
+  modifierInformationsProjet: ['COORDINATEUR'],
+  gererResponsablesProjet: ['COORDINATEUR'],
   importerProjets: ['COORDINATEUR'],
   gererUtilisateurs: ['COORDINATEUR'],
   gererClients: ['COORDINATEUR'],
@@ -25,4 +29,18 @@ const DROITS: Record<Permission, readonly Role[]> = {
 
 export function peut(role: Role, permission: Permission): boolean {
   return DROITS[permission].includes(role);
+}
+
+/**
+ * Mettre à jour un projet (avancement, météo, statut, jalons, risques, blocages) :
+ * le coordinateur pour tous, un responsable pour les siens (principal ou co-responsable),
+ * jamais un membre. Partagé : l'API l'applique, le web s'en sert pour l'affichage.
+ */
+export function peutMettreAJourProjet(
+  utilisateur: { id: string; role: Role },
+  responsableIds: readonly string[],
+): boolean {
+  if (utilisateur.role === 'COORDINATEUR') return true;
+  if (utilisateur.role === 'RESPONSABLE') return responsableIds.includes(utilisateur.id);
+  return false;
 }

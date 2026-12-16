@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Écran de réunion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:#121634}
+a{color:#B4BCF3}a:hover{color:#D3D8F8}
+textarea{font-family:Geist,system-ui,sans-serif}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #121634; color: #EEF1F8; font-family: Geist, 'Segoe UI', system-ui, sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; padding: 18px 32px; border-bottom: 1px solid #272D5A">
+    <div style="display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap">
+      <span style="font-family: 'Familjen Grotesk', Geist, sans-serif; font-weight: 600; font-size: 24px">Réunion n° 24</span>
+      <span style="font-size: 15px; color: #9AA4B8">jeu. 18 déc. · 10 h 00 · Salle Dakar</span>
+    </div>
+    <div style="flex: 1 1 260px; display: flex; align-items: center; gap: 14px; min-width: 0">
+      <div style="flex: 1; height: 8px; border-radius: 999px; background: #272D5A; overflow: hidden"><div style="width: 44%; height: 100%; background: #9AA4EE; border-radius: 999px"></div></div>
+      <span style="font-family: 'Geist Mono', monospace; font-size: 15px; white-space: nowrap"><b>12</b> / 27 traités</span>
+    </div>
+    <div style="display: flex; gap: 10px">
+      <button type="button" aria-label="Plein écran" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #363D6E; background: transparent; color: #EEF1F8; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
+      <button type="button" style="font-family: inherit; font-size: 15px; font-weight: 600; color: #121634; background: #EEF1F8; border: 0; border-radius: 10px; padding: 0 18px; height: 44px">Clôturer la réunion</button>
+    </div>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
+
+    <aside style="flex: 1 1 300px; max-width: 360px; border-right: 1px solid #272D5A; padding: 24px 20px; display: flex; flex-direction: column; gap: 26px; box-sizing: border-box">
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #9AA4B8">ACTIONS DE LA RÉUNION N° 23</h2>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #3A1A22; color: #FF9EA2">3 en retard</span>
+          <span style="font-size: 13px; padding: 4px 10px; border-radius: 999px; background: #20264F; color: #C5CBDA">5 faites</span>
+          <span style="font-size: 13px; padding: 4px 10px; border-radius: 999px; background: #20264F; color: #C5CBDA">2 en cours</span>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #9AA4B8">ORDRE DE PASSAGE</h2>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px">
+          <span style="font-family: 'Geist Mono', monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; padding: 2px 6px; border-radius: 4px; background: #0F3A44; color: #7BE3F2">NOUV.</span>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #9AA4B8">P028</span><span style="font-size: 15px">Portail Citoyen</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; background: #272E63; box-shadow: inset 0 0 0 1.5px #9AA4EE">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0.6 L13.4 7 L7 13.4 L0.6 7 Z" fill="#FF5A60"/></svg>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #C5CBDA">P001</span><span style="font-size: 15px; font-weight: 600">SIGNA BANQUE-A</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.2 L13.3 12.6 H0.7 Z" fill="#F0883A"/></svg>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #9AA4B8">P013</span><span style="font-size: 15px">Orbis Entreprise</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="#3CC486"/></svg>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #9AA4B8">P007</span><span style="font-size: 15px">Portail Emploi</span>
+          <span style="margin-left: auto; font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 600; color: #FF9EA2">recul</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: #858FA8">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5 L5.5 10.5 L11.5 3.5" stroke="#858FA8" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 13px">P002</span><span style="font-size: 15px">SIGNA ENERGIE-B</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: #858FA8">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5 L5.5 10.5 L11.5 3.5" stroke="#858FA8" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 13px">P003</span><span style="font-size: 15px">SIGNA AGENCE-C</span>
+        </div>
+        <span style="font-size: 13px; color: #858FA8; padding: 4px 10px">+ 21 autres projets</span>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: #1B2047">
+        <h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #9AA4B8">BLOCAGE TRANSVERSE</h2>
+        <span style="font-size: 15px; font-weight: 600">Serveur de production non livré</span>
+        <span style="font-size: 13px; color: #9AA4B8">Bloque 4 projets · ouvert depuis 41 jours</span>
+      </section>
+      <span style="font-size: 14px; color: #9AA4B8; padding: 0 4px">Points divers · 2</span>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 28px; display: flex; flex-direction: column; gap: 28px; box-sizing: border-box">
+
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="font-family: 'Geist Mono', monospace; font-size: 15px; font-weight: 600; padding: 4px 9px; border-radius: 6px; border: 1.5px solid #EEF1F8">P001</span>
+            <span style="font-size: 15px; color: #9AA4B8">Banque A · Awa DIALLO · co : Moussa SARR</span>
+          </div>
+          <h1 style="margin: 0; font-family: 'Familjen Grotesk', Geist, sans-serif; font-weight: 600; font-size: 56px; line-height: 1.02; letter-spacing: -0.025em">SIGNA BANQUE-A</h1>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 14px; background: #3A1A22">
+          <svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="#3CC486" opacity="0.55"/></svg>
+          <span style="font-size: 17px; color: #C5CBDA; text-decoration: line-through">Vert</span>
+          <svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6 H18 M14 1.5 L19 6 L14 10.5" stroke="#FF9EA2" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          <svg width="22" height="22" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0.6 L13.4 7 L7 13.4 L0.6 7 Z" fill="#FF5A60"/></svg>
+          <span style="font-family: 'Familjen Grotesk', Geist, sans-serif; font-size: 26px; font-weight: 600; color: #FF9EA2">Rouge</span>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+        <div style="padding: 20px 22px; border-radius: 16px; background: #1B2047; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: #9AA4B8">AVANCEMENT</span>
+          <div style="display: flex; align-items: baseline; gap: 10px; font-family: 'Geist Mono', monospace">
+            <span style="font-size: 20px; color: #858FA8">80</span><span style="color: #858FA8">→</span>
+            <span style="font-size: 48px; font-weight: 600; letter-spacing: -0.03em; line-height: 1">98 %</span>
+            <span style="font-size: 18px; font-weight: 600; color: #B4BCF3">+18</span>
+          </div>
+          <div style="position: relative; height: 10px; border-radius: 999px; background: #2C3265">
+            <div style="position: absolute; inset: 0 20% 0 0; background: #EEF1F8; border-radius: 999px 0 0 999px"></div>
+            <div style="position: absolute; left: 80%; top: 0; bottom: 0; width: 18%; background: #9AA4EE; border-radius: 0 999px 999px 0"></div>
+            <div style="position: absolute; left: calc(80% - 1px); top: -4px; bottom: -4px; width: 2px; background: #121634"></div>
+          </div>
+        </div>
+        <div style="padding: 20px 22px; border-radius: 16px; background: #1B2047; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: #9AA4B8">FIN PRÉVUE</span>
+          <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+            <span style="font-size: 18px; color: #858FA8; text-decoration: line-through">15 mars</span>
+            <span style="font-family: 'Familjen Grotesk', Geist, sans-serif; font-size: 40px; font-weight: 600; line-height: 1">15 avr.</span>
+          </div>
+          <span style="align-self: flex-start; font-family: 'Geist Mono', monospace; font-size: 14px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #3A2A14; color: #F7C07D">glissement +31 j</span>
+        </div>
+        <div style="padding: 20px 22px; border-radius: 16px; background: #1B2047; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: #9AA4B8">OUVERT</span>
+          <span style="font-size: 17px"><b style="font-family: 'Geist Mono', monospace; font-size: 22px">1</b> blocage · transverse</span>
+          <span style="font-size: 17px"><b style="font-family: 'Geist Mono', monospace; font-size: 22px">2</b> risques</span>
+          <span style="font-size: 17px"><b style="font-family: 'Geist Mono', monospace; font-size: 22px">1</b> action · en retard de 3 j</span>
+        </div>
+      </div>
+
+      <p style="margin: 0; font-size: 20px; line-height: 1.45; color: #DCE1EC; max-width: 920px"><span style="color: #9AA4B8">Fait marquant · </span>Recette validée par le client le 2 déc. La mise en production attend le serveur promis par l'infrastructure pour fin novembre.</p>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: #9AA4B8">POINTS ABORDÉS
+          <textarea rows="4" style="resize: none; border-radius: 12px; border: 1.5px solid #9AA4EE; background: #171C40; color: #EEF1F8; font-size: 17px; line-height: 1.5; letter-spacing: 0; padding: 14px 16px; outline: 0">Le client accepte un report d'un mois. Awa propose une mise en production partielle sur l'ancien serveur.</textarea>
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: #9AA4B8">BLOCAGES ÉVOQUÉS
+          <textarea rows="4" style="resize: none; border-radius: 12px; border: 1px solid #363D6E; background: #171C40; color: #EEF1F8; font-size: 17px; line-height: 1.5; letter-spacing: 0; padding: 14px 16px; outline: 0">Toujours le serveur de production (blocage transverse).</textarea>
+        </label>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 12px; background: #1B2047">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #B4BCF3; width: 84px">DÉCISION</span>
+          <span style="font-size: 17px; flex: 1">Mise en production partielle autorisée sur l'ancien serveur.</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 12px; background: #1B2047">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #7BE3F2; width: 84px">ACTION</span>
+          <span style="font-size: 17px; flex: 1 1 260px">Obtenir une date ferme de livraison du serveur</span>
+          <span style="font-size: 15px; color: #C5CBDA">Lamine DIOP</span>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 14px; padding: 3px 10px; border-radius: 999px; background: #2C3265">mar. 23 déc.</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: auto; padding-top: 8px">
+        <button type="button" style="font-family: inherit; font-size: 16px; font-weight: 500; color: #EEF1F8; background: #20264F; border: 1px solid #363D6E; border-radius: 10px; padding: 0 16px; height: 48px">+ Décision <kbd style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9AA4B8; margin-left: 6px">D</kbd></button>
+        <button type="button" style="font-family: inherit; font-size: 16px; font-weight: 500; color: #EEF1F8; background: #20264F; border: 1px solid #363D6E; border-radius: 10px; padding: 0 16px; height: 48px">+ Action <kbd style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #9AA4B8; margin-left: 6px">A</kbd></button>
+        <span style="font-size: 13px; color: #858FA8; display: inline-flex; align-items: center; gap: 6px; margin-left: 8px"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#3CC486"/></svg>Enregistré il y a 2 s</span>
+        <button type="button" style="margin-left: auto; font-family: inherit; font-size: 17px; font-weight: 600; color: #121634; background: #9AA4EE; border: 0; border-radius: 12px; padding: 0 22px; height: 52px">Traité · Projet suivant →</button>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,22 +1,38 @@
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   type CreerProjet,
   type FiltresProjets,
+  type MajFiche,
+  type ModifierProjet,
   normaliserTexte,
   type Page,
+  peutMettreAJourProjet,
   type ProjetDetail,
   type ProjetResume,
+  type ResponsablesProjet,
   type Role,
+  type ValeursDerniereReunion,
   verifierReglesProjet,
+  type ViolationRegle,
 } from '@pilot-dpi/contrats';
-import { entreeInvalide, introuvable, regleMetier } from '../../commun/erreurs/erreurs.js';
+import type { UtilisateurRequete } from '../../commun/auth/utilisateur-requete.js';
+import {
+  accesRefuse,
+  entreeInvalide,
+  introuvable,
+  regleMetier,
+} from '../../commun/erreurs/erreurs.js';
 import { type ClientTransaction, PrismaService } from '../../commun/prisma/prisma.service.js';
 import { dateDuJour, Horloge } from '../../commun/temps/horloge.js';
 import type { Meteo, Prisma, StatutProjet } from '../../generated/prisma/client.js';
+import { ActionsService } from '../actions/actions.service.js';
+import { EVENEMENT_PROJET_MIS_A_JOUR, type ProjetMisAJour } from './projets.evenements.js';
 import {
   type ContexteLecture,
   INCLURE_DETAIL,
   INCLURE_RESUME,
+  jour,
   versProjetDetail,
   versProjetResume,
 } from './projets.mapper.js';
@@ -45,8 +61,26 @@ const ORDRES: Record<string, (sens: 'asc' | 'desc') => Prisma.ProjetOrderByWithR
   derniereMiseAJour: (sens) => ({ derniereMiseAJour: { sort: sens, nulls: 'last' } }),
 };
 
-const enDate = (iso: string | null | undefined): Date | null =>
+export const enDate = (iso: string | null | undefined): Date | null =>
   iso ? new Date(`${iso}T00:00:00.000Z`) : null;
+
+/** Projet chargé pour une écriture : identifiant et responsables (contrôle de propriété). */
+export interface ProjetPourEcriture {
+  id: string;
+  code: string;
+  responsableIds: string[];
+}
+
+function leverViolations(violations: ViolationRegle[]): void {
+  const premiere = violations[0];
+  if (premiere) {
+    throw regleMetier(
+      premiere.regle,
+      premiere.message,
+      violations.map(({ champ, message }) => ({ champ, message })),
+    );
+  }
+}
 
 /** Module propriétaire de `projets`, `projet_responsables`, `jalons`, `risques`. */
 @Injectable()
@@ -54,6 +88,8 @@ export class ProjetsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly horloge: Horloge,
+    private readonly actions: ActionsService,
+    private readonly evenements: EventEmitter2,
   ) {}
 
   private async contexte(role: Role): Promise<ContexteLecture> {
@@ -127,7 +163,31 @@ export class ProjetsService {
       include: INCLURE_DETAIL,
     });
     if (!projet) throw introuvable(`Le projet ${code} n'existe pas.`);
-    return versProjetDetail(projet, await this.contexte(role));
+    const [contexte, derniereReunion] = await Promise.all([
+      this.contexte(role),
+      this.valeursDerniereReunion(projet.id),
+    ]);
+    return versProjetDetail(projet, contexte, derniereReunion);
+  }
+
+  /** Photo du projet à la dernière réunion clôturée (lecture seule, module réunions). */
+  private async valeursDerniereReunion(projetId: string): Promise<ValeursDerniereReunion | null> {
+    const snapshot = await this.prisma.snapshotProjet.findFirst({
+      where: { projetId, reunion: { statut: 'CLOTUREE' } },
+      orderBy: { reunion: { clotureeAt: 'desc' } },
+      include: { reunion: { select: { numero: true, date: true } } },
+    });
+    if (!snapshot) return null;
+    return {
+      reunionNumero: snapshot.reunion.numero,
+      reunionDate: snapshot.reunion.date.toISOString(),
+      statut: snapshot.statut,
+      meteo: snapshot.meteo,
+      avancement: snapshot.avancement,
+      dateDebut: jour(snapshot.dateDebut),
+      dateFinPrevue: jour(snapshot.dateFinPrevue),
+      faitMarquant: snapshot.faitMarquant,
+    };
   }
 
   /** Création par le coordinateur (F1). Règles : RG-01 à RG-08. */
@@ -153,30 +213,11 @@ export class ProjetsService {
       faitMarquant: donnees.faitMarquant ?? null,
       nbActionsOuvertes: 0,
     });
-    const premiere = violations[0];
-    if (premiere) {
-      throw regleMetier(
-        premiere.regle,
-        premiere.message,
-        violations.map(({ champ, message }) => ({ champ, message })),
-      );
-    }
+    leverViolations(violations);
 
     const ids = [donnees.responsablePrincipalId, ...donnees.coResponsableIds];
-    const actifs = await this.prisma.utilisateur.count({ where: { id: { in: ids }, actif: true } });
-    if (actifs !== new Set(ids).size) {
-      throw entreeInvalide('Un responsable est introuvable ou désactivé.', [
-        { champ: 'responsablePrincipalId', message: 'Choisissez un utilisateur actif.' },
-      ]);
-    }
-    if (
-      donnees.clientId &&
-      !(await this.prisma.client.count({ where: { id: donnees.clientId } }))
-    ) {
-      throw entreeInvalide('Client introuvable.', [
-        { champ: 'clientId', message: 'Client inconnu.' },
-      ]);
-    }
+    await this.verifierResponsables(ids);
+    if (donnees.clientId) await this.verifierClient(donnees.clientId);
 
     const code = await this.prisma.executerEnTantQue(auteurId, async (tx) => {
       const [{ code }] = await tx.$queryRaw<
@@ -209,6 +250,220 @@ export class ProjetsService {
       return code;
     });
     return this.detail(code, 'COORDINATEUR');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Mise à jour (F2) et informations du coordinateur (F1)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Charge un projet pour une écriture et vérifie le droit de l'utilisateur :
+   * coordinateur pour tous, responsable pour les siens (docs/04-regles-metier.md §2).
+   */
+  async pourEcriture(code: string, moi: Pick<UtilisateurRequete, 'id' | 'role'>) {
+    const projet = await this.prisma.projet.findUnique({
+      where: { code: code.toUpperCase() },
+      include: { responsables: { select: { utilisateurId: true } } },
+    });
+    if (!projet) throw introuvable(`Le projet ${code} n'existe pas.`);
+    const responsableIds = projet.responsables.map((r) => r.utilisateurId);
+    if (!peutMettreAJourProjet(moi, responsableIds)) {
+      throw accesRefuse('Vous ne pouvez mettre à jour que les projets dont vous êtes responsable.');
+    }
+    return { ...projet, responsableIds };
+  }
+
+  /** Service public (module blocages) : projets désignés par leur code, droit vérifié. */
+  async projetsPourEcriture(
+    codes: readonly string[],
+    moi: Pick<UtilisateurRequete, 'id' | 'role'>,
+  ): Promise<ProjetPourEcriture[]> {
+    const resultat: ProjetPourEcriture[] = [];
+    for (const code of new Set(codes.map((c) => c.toUpperCase()))) {
+      const p = await this.pourEcriture(code, moi);
+      resultat.push({ id: p.id, code: p.code, responsableIds: p.responsableIds });
+    }
+    return resultat;
+  }
+
+  /** Service public (module blocages) : l'utilisateur peut-il mettre à jour l'un de ces projets ? */
+  async peutMettreAJourUnDe(
+    projetIds: readonly string[],
+    moi: Pick<UtilisateurRequete, 'id' | 'role'>,
+  ): Promise<boolean> {
+    if (moi.role === 'COORDINATEUR') return true;
+    if (!projetIds.length) return false;
+    const liens = await this.prisma.projetResponsable.count({
+      where: { projetId: { in: [...projetIds] }, utilisateurId: moi.id },
+    });
+    return moi.role === 'RESPONSABLE' && liens > 0;
+  }
+
+  /**
+   * Mise à jour de la fiche (F2) : règles RG-01 à RG-08 vérifiées, action de RG-07 créée
+   * dans la même transaction, fiche validée (`derniereMiseAJour` = maintenant).
+   */
+  async mettreAJourFiche(
+    moi: UtilisateurRequete,
+    code: string,
+    donnees: MajFiche,
+  ): Promise<ProjetDetail> {
+    const projet = await this.pourEcriture(code, moi);
+    if (donnees.nouvelleAction) await this.actions.verifier(donnees.nouvelleAction);
+
+    const nbActionsOuvertes =
+      (await this.actions.nbOuvertesDuProjet(projet.id)) + (donnees.nouvelleAction ? 1 : 0);
+    leverViolations(verifierReglesProjet({ ...donnees, nbActionsOuvertes }));
+
+    const maintenant = this.horloge.maintenant();
+    await this.prisma.executerEnTantQue(moi.id, async (tx) => {
+      if (donnees.nouvelleAction) {
+        await this.actions.creerPourProjet(tx, projet.id, donnees.nouvelleAction);
+      }
+      await tx.projet.update({
+        where: { id: projet.id },
+        data: {
+          statut: donnees.statut,
+          meteo: donnees.meteo,
+          avancement: donnees.avancement,
+          faitMarquant: donnees.faitMarquant,
+          dateDebut: enDate(donnees.dateDebut),
+          dateFinPrevue: enDate(donnees.dateFinPrevue),
+          dateFinReelle: this.dateFinReelle(donnees.statut, projet.dateFinReelle, maintenant),
+          derniereMiseAJour: maintenant,
+        },
+      });
+    });
+    this.signalerMiseAJour(projet.id, projet.code);
+    return this.detail(projet.code, moi.role);
+  }
+
+  /** « Rien de nouveau » : la fiche est validée telle quelle, si elle respecte les règles. */
+  async validerSansChangement(moi: UtilisateurRequete, code: string): Promise<ProjetDetail> {
+    const projet = await this.pourEcriture(code, moi);
+    const violations = verifierReglesProjet({
+      statut: projet.statut,
+      meteo: projet.meteo,
+      avancement: projet.avancement,
+      dateDebut: jour(projet.dateDebut),
+      dateFinPrevue: jour(projet.dateFinPrevue),
+      faitMarquant: projet.faitMarquant,
+      nbActionsOuvertes: await this.actions.nbOuvertesDuProjet(projet.id),
+    });
+    if (violations.length) {
+      throw regleMetier(
+        violations[0]!.regle,
+        `La fiche ne peut pas être validée telle quelle : ${violations[0]!.message.charAt(0).toLowerCase()}${violations[0]!.message.slice(1)}`,
+        violations.map(({ champ, message }) => ({ champ, message })),
+      );
+    }
+    await this.prisma.executerEnTantQue(moi.id, (tx) =>
+      tx.projet.update({
+        where: { id: projet.id },
+        data: { derniereMiseAJour: this.horloge.maintenant() },
+      }),
+    );
+    this.signalerMiseAJour(projet.id, projet.code);
+    return this.detail(projet.code, moi.role);
+  }
+
+  /** Informations réservées au coordinateur (F1), dont le budget (RG-12). */
+  async modifier(
+    moi: UtilisateurRequete,
+    code: string,
+    donnees: ModifierProjet,
+  ): Promise<ProjetDetail> {
+    const projet = await this.pourEcriture(code, moi);
+    if (donnees.clientId) await this.verifierClient(donnees.clientId);
+    await this.prisma.executerEnTantQue(moi.id, (tx) =>
+      tx.projet.update({
+        where: { id: projet.id },
+        data: {
+          nom: donnees.nom,
+          description: donnees.description,
+          clientId: donnees.clientId,
+          priorite: donnees.priorite,
+          chargeEstimeeJH: donnees.chargeEstimeeJH,
+          budgetPrevu: donnees.budgetPrevu,
+          budgetConsomme: donnees.budgetConsomme,
+        },
+      }),
+    );
+    this.signalerMiseAJour(projet.id, projet.code);
+    return this.detail(projet.code, moi.role);
+  }
+
+  /**
+   * Responsables d'un projet, fixés par le coordinateur (RG-04). Un changement de rôle
+   * (principal ↔ co-responsable) est écrit comme un retrait puis un ajout, pour que
+   * l'historique dise de qui il s'agit.
+   */
+  async definirResponsables(
+    moi: UtilisateurRequete,
+    code: string,
+    donnees: ResponsablesProjet,
+  ): Promise<ProjetDetail> {
+    const projet = await this.pourEcriture(code, moi);
+    const voulus = new Map<string, boolean>([
+      [donnees.responsablePrincipalId, true],
+      ...donnees.coResponsableIds.map((id) => [id, false] as [string, boolean]),
+    ]);
+    await this.verifierResponsables([...voulus.keys()]);
+
+    await this.prisma.executerEnTantQue(moi.id, async (tx) => {
+      const actuels = await tx.projetResponsable.findMany({ where: { projetId: projet.id } });
+      const aRetirer = actuels.filter((r) => voulus.get(r.utilisateurId) !== r.principal);
+      const garder = new Set(
+        actuels.filter((r) => !aRetirer.includes(r)).map((r) => r.utilisateurId),
+      );
+      for (const r of aRetirer) {
+        await tx.projetResponsable.delete({
+          where: {
+            projetId_utilisateurId: { projetId: projet.id, utilisateurId: r.utilisateurId },
+          },
+        });
+      }
+      for (const [utilisateurId, principal] of voulus) {
+        if (!garder.has(utilisateurId)) {
+          await tx.projetResponsable.create({
+            data: { projetId: projet.id, utilisateurId, principal },
+          });
+        }
+      }
+    });
+    this.signalerMiseAJour(projet.id, projet.code);
+    return this.detail(projet.code, moi.role);
+  }
+
+  /** RG-08 : `TERMINE` prend la date du jour si elle est vide ; quitter `TERMINE` l'efface. */
+  private dateFinReelle(statut: StatutProjet, actuelle: Date | null, maintenant: Date) {
+    if (statut !== 'TERMINE') return null;
+    return actuelle ?? enDate(dateDuJour(maintenant));
+  }
+
+  private signalerMiseAJour(projetId: string, code: string): void {
+    this.evenements.emit(EVENEMENT_PROJET_MIS_A_JOUR, { projetId, code } satisfies ProjetMisAJour);
+  }
+
+  /** Responsables : utilisateurs existants et actifs. */
+  private async verifierResponsables(ids: string[]): Promise<void> {
+    const utilisateurs = await this.prisma.utilisateur.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, actif: true },
+    });
+    if (utilisateurs.length !== new Set(ids).size || utilisateurs.some((u) => !u.actif)) {
+      throw entreeInvalide('Un responsable est introuvable ou désactivé.', [
+        { champ: 'responsablePrincipalId', message: 'Choisissez un utilisateur actif.' },
+      ]);
+    }
+  }
+
+  private async verifierClient(clientId: string): Promise<void> {
+    if (!(await this.prisma.client.count({ where: { id: clientId } }))) {
+      throw entreeInvalide('Client introuvable.', [
+        { champ: 'clientId', message: 'Client inconnu.' },
+      ]);
+    }
   }
 
   // ---------------------------------------------------------------------------

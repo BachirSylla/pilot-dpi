@@ -35,6 +35,10 @@ const REGLES_CONTRAINTES: Record<string, { regle: string; message: string }> = {
     regle: 'RG-03',
     message: 'La date de fin prévue ne peut pas être antérieure à la date de début.',
   },
+  ck_jalons_dates: {
+    regle: 'RG-03',
+    message: 'La date de fin prévue d’un jalon ne peut pas être antérieure à sa date de début.',
+  },
   ux_projet_responsables_un_principal: {
     regle: 'RG-04',
     message: 'Un projet ne peut avoir qu’un seul responsable principal.',

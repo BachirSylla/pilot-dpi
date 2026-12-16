@@ -1,0 +1,10 @@
+import { Module } from '@nestjs/common';
+import { HistoriqueController } from './historique.controller.js';
+import { HistoriqueService } from './historique.service.js';
+
+/** Lecture seule de la table `historique`, écrite uniquement par le trigger. */
+@Module({
+  controllers: [HistoriqueController],
+  providers: [HistoriqueService],
+})
+export class HistoriqueModule {}
