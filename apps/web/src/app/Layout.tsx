@@ -14,6 +14,7 @@ import {
 import { Suspense } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { SqueletteListe } from '../components/Etats.tsx';
+import { Logo } from '../components/signature/Logo.tsx';
 import { Button } from '../components/ui/button.tsx';
 import { cn } from '../lib/utils.ts';
 import { useDeconnexion, useMoi } from '../features/auth/api.ts';
@@ -37,26 +38,32 @@ export function Layout() {
   const IconeTheme = ICONES_THEME[theme];
 
   const liens = [
-    { vers: '/', libelle: 'Tableau de bord', icone: LayoutDashboard, fin: true },
+    { vers: '/', libelle: 'Tableau de bord', court: 'Accueil', icone: LayoutDashboard, fin: true },
     { vers: '/projets', libelle: 'Projets', icone: FolderKanban },
     { vers: '/reunions', libelle: 'Réunions', icone: CalendarDays },
     { vers: '/mes-actions', libelle: 'Mes actions', icone: ListChecks },
     ...(administrer
-      ? [{ vers: '/administration', libelle: 'Administration', icone: Settings }]
+      ? [{ vers: '/administration', libelle: 'Administration', court: 'Admin', icone: Settings }]
       : []),
   ];
 
   const classeLien = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'flex items-center gap-3 rounded-m px-3 py-2 text-s transition-colors hover:bg-surface-2',
-      isActive && 'bg-accent-doux font-medium text-accent',
+      'flex min-h-11 items-center gap-3 rounded-m px-3 text-s text-navigation-texte transition-colors hover:bg-navigation-actif',
+      isActive && 'bg-navigation-actif font-semibold',
     );
+  const classeIconeNav =
+    'inline-flex size-9 items-center justify-center rounded-m text-navigation-texte transition-colors hover:bg-navigation-actif [&_svg]:size-4';
+  const initiales = moi ? `${moi.prenom[0] ?? ''}${moi.nom[0] ?? ''}`.toUpperCase() : '';
 
   return (
     <div className="flex min-h-dvh bg-fond text-texte">
       {/* Barre latérale (ordinateur) */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-bordure bg-surface p-4 md:flex">
-        <p className="px-3 text-m font-semibold tracking-wide text-accent">PILOT DPI</p>
+      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-8 bg-navigation p-4 md:flex">
+        <p className="flex items-center gap-3 px-2 pt-2 font-titre text-m font-semibold text-navigation-texte">
+          <Logo surFondSombre />
+          PILOT DPI
+        </p>
         <nav aria-label="Navigation principale" className="flex flex-col gap-1">
           {liens.map(({ vers, libelle, icone: Icone, fin }) => (
             <NavLink key={vers} to={vers} end={fin} className={classeLien}>
@@ -65,35 +72,45 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
-        <div className="mt-auto flex flex-col gap-2 border-t border-bordure pt-4">
+        <div className="mt-auto flex flex-col gap-3 border-t border-navigation-actif pt-4">
           {moi && (
-            <div className="px-3">
-              <p className="text-s font-medium">{nomComplet(moi)}</p>
-              <p className="text-xs text-texte-doux">{LIBELLES_ROLE[moi.role]}</p>
+            <div className="flex items-center gap-3 px-1">
+              <span
+                aria-hidden
+                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-texte"
+              >
+                {initiales}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-s font-semibold text-navigation-texte">
+                  {nomComplet(moi)}
+                </p>
+                <p className="text-xs text-navigation-texte">{LIBELLES_ROLE[moi.role]}</p>
+              </div>
             </div>
           )}
           <div className="flex gap-1">
-            <Button
-              variante="discret"
-              taille="icone"
+            <button
+              type="button"
+              className={classeIconeNav}
               onClick={() => changerTheme(SUIVANT[theme])}
               title={LIBELLES_THEME[theme]}
               aria-label={`${LIBELLES_THEME[theme]} (changer)`}
             >
               <IconeTheme aria-hidden />
-            </Button>
-            <Button
-              variante="discret"
-              taille="icone"
+            </button>
+            <button
+              type="button"
+              className={classeIconeNav}
               onClick={() => naviguer('/mot-de-passe')}
               title="Changer le mot de passe"
               aria-label="Changer le mot de passe"
             >
               <KeyRound aria-hidden />
-            </Button>
-            <Button
-              variante="discret"
-              taille="icone"
+            </button>
+            <button
+              type="button"
+              className={classeIconeNav}
               onClick={() =>
                 deconnexion.mutate(undefined, { onSettled: () => naviguer('/connexion') })
               }
@@ -101,7 +118,7 @@ export function Layout() {
               aria-label="Se déconnecter"
             >
               <LogOut aria-hidden />
-            </Button>
+            </button>
           </div>
         </div>
       </aside>
@@ -109,10 +126,13 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
         {/* En-tête (mobile) */}
         <header className="flex items-center justify-between border-b border-bordure bg-surface px-4 py-2 md:hidden">
-          <p className="font-semibold text-accent">PILOT DPI</p>
+          <p className="flex items-center gap-2 font-titre font-semibold">
+            <Logo className="size-6" />
+            PILOT DPI
+          </p>
           <div className="flex">
             <Button
-              variante="discret"
+              variante="fantome"
               taille="icone"
               onClick={() => changerTheme(SUIVANT[theme])}
               aria-label={`${LIBELLES_THEME[theme]} (changer)`}
@@ -120,7 +140,7 @@ export function Layout() {
               <IconeTheme aria-hidden />
             </Button>
             <Button
-              variante="discret"
+              variante="fantome"
               taille="icone"
               onClick={() =>
                 deconnexion.mutate(undefined, { onSettled: () => naviguer('/connexion') })
@@ -132,7 +152,7 @@ export function Layout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:px-10 md:py-8">
           <Suspense fallback={<SqueletteListe />}>
             <Outlet />
           </Suspense>
@@ -142,22 +162,22 @@ export function Layout() {
       {/* Menu en bas d'écran (mobile) */}
       <nav
         aria-label="Navigation principale"
-        className="fixed inset-x-0 bottom-0 flex justify-around border-t border-bordure bg-surface md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-bordure bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {liens.map(({ vers, libelle, icone: Icone, fin }) => (
+        {liens.map(({ vers, libelle, court, icone: Icone, fin }) => (
           <NavLink
             key={vers}
             to={vers}
             end={fin}
             className={({ isActive }) =>
               cn(
-                'flex flex-1 flex-col items-center gap-0.5 py-2 text-xs text-texte-doux',
-                isActive && 'text-accent',
+                'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-legende text-texte-doux',
+                isActive && 'font-semibold text-accent',
               )
             }
           >
             <Icone className="size-5" aria-hidden />
-            <span className="truncate">{libelle}</span>
+            <span className="truncate">{court ?? libelle}</span>
           </NavLink>
         ))}
       </nav>

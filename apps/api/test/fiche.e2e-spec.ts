@@ -3,7 +3,9 @@ import type {
   BlocageDetail,
   HistoriqueProjet,
   JalonDetail,
+  Page,
   ProjetDetail,
+  ProjetResume,
   RisqueDetail,
 } from '@pilot-dpi/contrats';
 import type TestAgent from 'supertest/lib/agent.js';
@@ -489,6 +491,8 @@ describe('Mise à jour d’un projet et historique', () => {
     it('la fiche montre les valeurs à la dernière réunion clôturée ; la courbe les reprend', async () => {
       const sans = (await awa.get('/api/v1/projets/P001').expect(200)).body as ProjetDetail;
       expect(sans.derniereReunion).toBeNull();
+      expect(sans.depuisDerniereReunion).toBeNull();
+      expect(sans.nouveau).toBe(false);
 
       const reunion = await prisma.reunion.create({
         data: { titre: 'Réunion de coordination', date: new Date(), animateurId: idCoordinateur },
@@ -507,6 +511,12 @@ describe('Mise à jour d’un projet et historique', () => {
       });
       expect(fiche.avancement).toBe(99);
       expect(fiche.ficheAJour).toBe(true);
+      // Le mouvement depuis la réunion (80 → 98 % +18 dans la liste et l'en-tête)
+      expect(fiche.depuisDerniereReunion).toMatchObject({ avancement: 98, meteo: 'ROUGE' });
+      expect(fiche.nouveau).toBe(false);
+      const liste = (await awa.get('/api/v1/projets?recherche=P001').expect(200))
+        .body as Page<ProjetResume>;
+      expect(liste.elements[0]?.depuisDerniereReunion?.avancement).toBe(98);
 
       const { courbe } = (await awa.get('/api/v1/projets/P001/historique').expect(200))
         .body as HistoriqueProjet;

@@ -51,27 +51,33 @@ export function Panneau({
         onFermer();
       }}
       className={cn(
-        'fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-surface p-0 text-texte backdrop:bg-texte/40',
-        'md:left-auto md:w-full md:max-w-lg md:border-l md:border-bordure md:shadow-2',
+        'fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-surface p-0 text-texte backdrop:bg-navigation/40',
+        'md:left-auto md:w-full md:max-w-md md:border-l md:border-bordure md:shadow-2',
         className,
       )}
     >
       {ouvert && (
         <div className="flex h-full flex-col">
-          <header className="flex items-start justify-between gap-3 border-b border-bordure p-4">
+          <header className="flex items-start justify-between gap-3 p-6 pb-4">
             <div className="flex flex-col gap-1">
-              <h2 id={idTitre} className="text-l font-semibold">
+              <h2 id={idTitre} className="text-l">
                 {titre}
               </h2>
               {description && <div className="text-s text-texte-doux">{description}</div>}
             </div>
-            <Button variante="discret" taille="icone" onClick={onFermer} aria-label="Fermer">
+            <Button
+              variante="fantome"
+              taille="icone"
+              className="bg-surface-2"
+              onClick={onFermer}
+              aria-label="Fermer"
+            >
               <X aria-hidden />
             </Button>
           </header>
-          <div className="flex-1 overflow-y-auto p-4">{children}</div>
+          <div className="flex-1 overflow-y-auto px-6 pb-6">{children}</div>
           {pied && (
-            <footer className="flex flex-col-reverse gap-2 border-t border-bordure bg-surface p-4 sm:flex-row sm:justify-end">
+            <footer className="flex gap-3 border-t border-bordure bg-surface px-6 py-4 *:flex-1 sm:*:flex-none sm:justify-end">
               {pied}
             </footer>
           )}

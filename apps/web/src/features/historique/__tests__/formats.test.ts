@@ -15,7 +15,7 @@ const evenement = (surcharge: Partial<EvenementHistorique>): EvenementHistorique
 
 describe('libellés de l’historique', () => {
   it('formate chaque type de valeur', () => {
-    expect(formaterValeur('pourcentage', '98')).toBe('98\u00a0%');
+    expect(formaterValeur('pourcentage', '98')).toBe('98\u202f%');
     expect(formaterValeur('date', '2027-03-15')).toBe('15 mars 2027');
     expect(formaterValeur('meteo', 'ROUGE')).toBe('Rouge');
     expect(formaterValeur('statutJalon', 'ATTEINT')).toBe('Atteint');
@@ -34,7 +34,7 @@ describe('libellés de l’historique', () => {
         avant: '80',
         apres: '98',
       }),
-    ).toBe('Avancement : 80\u00a0% → 98\u00a0%');
+    ).toBe('Avancement : 80\u202f% → 98\u202f%');
   });
 
   it('titre les événements de façon lisible', () => {

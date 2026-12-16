@@ -9,6 +9,7 @@ import {
 import { CircleCheck, FileSpreadsheet, Info, Upload } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { PlaqueCode } from '../../../components/signature/index.ts';
 import { Alert } from '../../../components/ui/alert.tsx';
 import { Badge } from '../../../components/ui/badge.tsx';
 import { Button, variantesBouton } from '../../../components/ui/button.tsx';
@@ -59,7 +60,7 @@ export default function ImportProjets() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-semibold">Administration</h1>
+        <h1 className="text-2xl">Administration</h1>
         <p className="text-s text-texte-doux">
           Import du fichier Excel « Récapitulatif des projets ». Utilisateurs, clients et paramètres
           s’administreront ici dans une prochaine étape.
@@ -142,8 +143,8 @@ function Chiffre({
     <div className="flex flex-col rounded-m bg-surface-2 p-3">
       <span
         className={cn(
-          'font-chiffres text-xl font-semibold tabular-nums',
-          attention && valeur > 0 && 'text-meteo-orange',
+          'chiffres text-xl font-semibold',
+          attention && valeur > 0 && 'text-meteo-orange-texte',
         )}
       >
         {valeur}
@@ -246,7 +247,7 @@ function Apercu({
             {apercu.lignes.map((l) => (
               <TableRow key={l.ligne} className={cn(l.dejaPresent && 'opacity-60')}>
                 <TableCell className="text-texte-doux">{l.ligne}</TableCell>
-                <TableCell className="font-chiffres">{l.codePropose ?? '—'}</TableCell>
+                <TableCell>{l.codePropose ? <PlaqueCode code={l.codePropose} /> : '—'}</TableCell>
                 <TableCell className="font-medium">{l.nom}</TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
@@ -267,7 +268,7 @@ function Apercu({
                   {LIBELLES_STATUT_PROJET[l.statut]}
                 </TableCell>
                 <TableCell>{l.meteo ? LIBELLES_METEO[l.meteo] : '—'}</TableCell>
-                <TableCell className="tabular-nums">{formaterPourcent(l.avancement)}</TableCell>
+                <TableCell className="chiffres">{formaterPourcent(l.avancement)}</TableCell>
                 <TableCell className="min-w-72">
                   <AnomaliesLigne anomalies={l.anomalies} />
                 </TableCell>
@@ -277,9 +278,9 @@ function Apercu({
         </Table>
       </Card>
 
-      <div className="sticky bottom-16 flex flex-wrap items-center justify-end gap-3 rounded-l border border-bordure bg-surface p-3 shadow-2 md:bottom-4">
+      <div className="sticky bottom-16 flex flex-wrap items-center justify-end gap-3 rounded-l border border-bordure bg-surface p-3 md:bottom-4">
         {(erreur ?? erreurDecisions) && (
-          <p role="alert" className="text-s text-meteo-rouge">
+          <p role="alert" className="text-s text-meteo-rouge-texte">
             {erreur ?? erreurDecisions}
           </p>
         )}
@@ -302,7 +303,7 @@ function Resultat({ resultat }: { resultat: ResultatImport }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <CircleCheck className="size-5 text-meteo-vert" aria-hidden />
+          <CircleCheck className="size-5 text-meteo-vert-texte" aria-hidden />
           {resultat.projetsCrees} projet{resultat.projetsCrees > 1 ? 's' : ''} importé
           {resultat.projetsCrees > 1 ? 's' : ''}
         </CardTitle>
@@ -325,7 +326,7 @@ function Resultat({ resultat }: { resultat: ResultatImport }) {
                 {resultat.utilisateursCrees.map((u) => (
                   <li key={u.email}>
                     {u.prenom} {u.nom.toUpperCase()} · {u.email} ·{' '}
-                    <code className="rounded-s bg-surface px-1 font-chiffres">
+                    <code className="rounded-s bg-surface px-1 chiffres">
                       {u.motDePasseTemporaire}
                     </code>
                   </li>

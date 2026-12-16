@@ -13,6 +13,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@hookform/resolvers": "^7.0.20",
     "@pilot-dpi/contrats": "workspace:*",
     "@tanstack/react-query": "^5.108.7",

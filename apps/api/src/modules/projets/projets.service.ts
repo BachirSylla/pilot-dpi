@@ -7,6 +7,7 @@ import {
   type ModifierProjet,
   normaliserTexte,
   type Page,
+  type PhotoProjet,
   peutMettreAJourProjet,
   type ProjetDetail,
   type ProjetResume,
@@ -92,14 +93,31 @@ export class ProjetsService {
     private readonly evenements: EventEmitter2,
   ) {}
 
-  private async contexte(role: Role): Promise<ContexteLecture> {
-    // Lecture croisée en lecture seule (table du module réunions)
+  /**
+   * Contexte de lecture : rôle, dernière réunion clôturée et photos des projets demandés à
+   * cette réunion (lecture seule des tables du module réunions, comme v_delta_projets).
+   */
+  private async contexte(role: Role, projetIds: string[] = []): Promise<ContexteLecture> {
     const derniere = await this.prisma.reunion.findFirst({
       where: { statut: 'CLOTUREE' },
       orderBy: { clotureeAt: 'desc' },
-      select: { clotureeAt: true },
+      select: { id: true, clotureeAt: true },
     });
-    return { role, derniereCloture: derniere?.clotureeAt ?? null };
+    const photos = new Map<string, PhotoProjet>();
+    if (derniere && projetIds.length) {
+      const snapshots = await this.prisma.snapshotProjet.findMany({
+        where: { reunionId: derniere.id, projetId: { in: projetIds } },
+        select: { projetId: true, avancement: true, meteo: true, dateFinPrevue: true },
+      });
+      for (const s of snapshots) {
+        photos.set(s.projetId, {
+          avancement: s.avancement,
+          meteo: s.meteo,
+          dateFinPrevue: jour(s.dateFinPrevue),
+        });
+      }
+    }
+    return { role, derniereCloture: derniere?.clotureeAt ?? null, photos };
   }
 
   /** Traduction en SQL du calcul des anomalies (anomaliesFiche) pour le filtre « à compléter ». */
@@ -138,7 +156,7 @@ export class ProjetsService {
     const ordre = ORDRES[champ] ?? ORDRES.code!;
     const where: Prisma.ProjetWhereInput = { AND: et };
 
-    const [total, projets, contexte] = await Promise.all([
+    const [total, projets] = await Promise.all([
       this.prisma.projet.count({ where }),
       this.prisma.projet.findMany({
         where,
@@ -147,8 +165,11 @@ export class ProjetsService {
         skip: (filtres.page - 1) * filtres.taille,
         take: filtres.taille,
       }),
-      this.contexte(role),
     ]);
+    const contexte = await this.contexte(
+      role,
+      projets.map((p) => p.id),
+    );
     return {
       elements: projets.map((p) => versProjetResume(p, contexte)),
       total,
@@ -164,7 +185,7 @@ export class ProjetsService {
     });
     if (!projet) throw introuvable(`Le projet ${code} n'existe pas.`);
     const [contexte, derniereReunion] = await Promise.all([
-      this.contexte(role),
+      this.contexte(role, [projet.id]),
       this.valeursDerniereReunion(projet.id),
     ]);
     return versProjetDetail(projet, contexte, derniereReunion);

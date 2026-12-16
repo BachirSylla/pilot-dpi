@@ -5,39 +5,47 @@ import {
   peutMettreAJourProjet,
   type ProjetDetail,
 } from '@pilot-dpi/contrats';
-import { ArrowLeft, CheckCircle2, CircleAlert, Pencil, RefreshCw, Users } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { CheckCircle2, ChevronRight, CircleAlert, Pencil, RefreshCw, Users } from 'lucide-react';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { EtatErreur, SqueletteListe } from '../../../components/Etats.tsx';
 import { SectionCarte } from '../../../components/SectionCarte.tsx';
+import {
+  BarreAvancement,
+  ChangementMeteo,
+  Delta,
+  PlaqueCode,
+} from '../../../components/signature/index.ts';
 import { Alert } from '../../../components/ui/alert.tsx';
 import { Badge } from '../../../components/ui/badge.tsx';
-import { Button, variantesBouton } from '../../../components/ui/button.tsx';
-import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card.tsx';
+import { Button } from '../../../components/ui/button.tsx';
+import { Card } from '../../../components/ui/card.tsx';
 import { formaterDate, formaterMontant, formaterRelatif } from '../../../lib/formats.ts';
 import { cn } from '../../../lib/utils.ts';
 import { useMoi } from '../../auth/api.ts';
 import { usePeut } from '../../auth/usePeut.ts';
 import { BlocagesProjet } from '../../blocages/composants/BlocagesProjet.tsx';
-import { OngletHistorique } from '../../historique/composants/OngletHistorique.tsx';
 import { useProjet } from '../api.ts';
-import {
-  BadgeMeteo,
-  BadgeStatut,
-  BarreAvancement,
-  IndicateurFiche,
-} from '../composants/Badges.tsx';
+import { BadgeStatut, IndicateurFiche } from '../composants/Badges.tsx';
 import { GererResponsables } from '../composants/GererResponsables.tsx';
 import { Jalons } from '../composants/Jalons.tsx';
 import { ModifierInformations } from '../composants/ModifierInformations.tsx';
 import { PanneauMiseAJour } from '../composants/PanneauMiseAJour.tsx';
 import { Risques } from '../composants/Risques.tsx';
+import { ecartJours } from '../mouvement.ts';
+
+// Chargé à la demande : le graphique (Recharts) ne pèse que sur l'onglet Historique
+const OngletHistorique = lazy(() =>
+  import('../../historique/composants/OngletHistorique.tsx').then((m) => ({
+    default: m.OngletHistorique,
+  })),
+);
 
 function Info({ libelle, children }: { libelle: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex min-w-0 flex-col gap-1">
       <dt className="text-xs text-texte-doux">{libelle}</dt>
-      <dd className="text-s">{children}</dd>
+      <dd className="text-s font-medium">{children}</dd>
     </div>
   );
 }
@@ -49,7 +57,7 @@ const ONGLETS = [
 type Onglet = (typeof ONGLETS)[number]['id'];
 type PanneauOuvert = 'maj' | 'informations' | 'responsables' | null;
 
-/** Fiche projet (écran 4) : en-tête, mise à jour, vue d'ensemble, historique. */
+/** Fiche projet (écran 4) : en-tête avec le mouvement, vue d'ensemble, historique. */
 export default function FicheProjet() {
   const { code = '' } = useParams();
   const projet = useProjet(code);
@@ -65,7 +73,7 @@ export default function FicheProjet() {
   if (projet.isError) {
     return (
       <div className="flex flex-col gap-4">
-        <Retour />
+        <FilAriane code={code.toUpperCase()} />
         <EtatErreur erreur={projet.error} reessayer={() => void projet.refetch()} />
       </div>
     );
@@ -77,34 +85,38 @@ export default function FicheProjet() {
       moi,
       p.responsables.map((r) => r.id),
     );
-  const principal = p.responsables.find((r) => r.principal);
+  const avant = p.depuisDerniereReunion;
+  const glissement = ecartJours(avant?.dateFinPrevue, p.dateFinPrevue);
   const fermer = () => setPanneau(null);
 
   return (
-    <div className="flex flex-col gap-4 pb-20 md:pb-0">
-      <Retour />
-      <header className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6 pb-20 md:pb-0">
+      <FilAriane code={p.code} />
+      <header className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-chiffres text-s text-texte-doux">{p.code}</span>
+          <PlaqueCode code={p.code} taille="m" />
           <BadgeStatut statut={p.statut} />
-          <BadgeMeteo meteo={p.meteo} />
-          <Badge>Priorité {LIBELLES_PRIORITE[p.priorite].toLowerCase()}</Badge>
+          <ChangementMeteo avant={avant?.meteo ?? null} apres={p.meteo} />
+          {p.nouveau && <Badge variante="nouveau">Nouveau</Badge>}
           <IndicateurFiche anomalies={p.anomalies} ficheAJour={p.ficheAJour} />
+          <span className="text-xs text-texte-doux">
+            Mis à jour {formaterRelatif(p.derniereMiseAJour)}
+          </span>
         </div>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="text-2xl font-semibold">{p.nom}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h1 className="text-xl md:text-2xl">{p.nom}</h1>
           <div className="flex flex-wrap gap-2">
             {estCoordinateur && (
               <>
                 <Button
-                  variante="contour"
+                  variante="secondaire"
                   taille="petite"
                   onClick={() => setPanneau('responsables')}
                 >
                   <Users aria-hidden /> Responsables
                 </Button>
                 <Button
-                  variante="contour"
+                  variante="secondaire"
                   taille="petite"
                   onClick={() => setPanneau('informations')}
                 >
@@ -119,14 +131,30 @@ export default function FicheProjet() {
             )}
           </div>
         </div>
-        <div className="max-w-md">
-          <BarreAvancement valeur={p.avancement} />
-        </div>
-        <p className="text-xs text-texte-doux">
-          Fiche validée {formaterRelatif(p.derniereMiseAJour)}
-          {p.derniereReunion &&
-            ` · réunion n° ${p.derniereReunion.reunionNumero} du ${formaterDate(p.derniereReunion.reunionDate)}`}
-        </p>
+
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+          <Info libelle="Client">{p.client?.nom ?? '—'}</Info>
+          <Info libelle="Responsables">
+            {p.responsables.length ? p.responsables.map(nomComplet).join(' · ') : 'À désigner'}
+          </Info>
+          <Info libelle="Période">
+            <span className="chiffres">
+              {formaterDate(p.dateDebut)} → {formaterDate(p.dateFinPrevue)}
+            </span>
+            {glissement && <Delta valeur={glissement} unite="jours" className="ml-2" />}
+          </Info>
+          <Info libelle="Priorité">{LIBELLES_PRIORITE[p.priorite]}</Info>
+        </dl>
+
+        <BarreAvancement
+          className="max-w-3xl"
+          libelle="Avancement"
+          valeur={p.avancement}
+          ancienne={avant?.avancement ?? null}
+          precision={
+            p.derniereReunion ? `depuis la n° ${p.derniereReunion.reunionNumero}` : undefined
+          }
+        />
       </header>
 
       {message && (
@@ -140,7 +168,7 @@ export default function FicheProjet() {
         <Alert variante="attention">
           <CircleAlert aria-hidden />
           <div>
-            <p className="font-medium">Fiche à compléter</p>
+            <p className="font-semibold">Fiche à compléter</p>
             <ul className="list-inside list-disc">
               {p.anomalies.map((a) => (
                 <li key={a}>{LIBELLES_ANOMALIE_FICHE[a]}</li>
@@ -153,7 +181,7 @@ export default function FicheProjet() {
       <div
         role="tablist"
         aria-label="Sections de la fiche"
-        className="flex gap-1 border-b border-bordure"
+        className="flex gap-2 border-b border-bordure"
       >
         {ONGLETS.map((o) => (
           <button
@@ -167,9 +195,9 @@ export default function FicheProjet() {
               setParametres(o.id === 'apercu' ? {} : { onglet: o.id }, { replace: true })
             }
             className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-s font-medium',
+              '-mb-px min-h-11 border-b-2 px-3.5 text-s transition-colors',
               onglet === o.id
-                ? 'border-accent text-accent'
+                ? 'border-accent font-semibold text-texte'
                 : 'border-transparent text-texte-doux hover:text-texte',
             )}
           >
@@ -180,52 +208,23 @@ export default function FicheProjet() {
 
       <div role="tabpanel" id={`panneau-${onglet}`} aria-labelledby={`onglet-${onglet}`}>
         {onglet === 'historique' ? (
-          <OngletHistorique code={p.code} />
+          <Suspense fallback={<SqueletteListe lignes={5} />}>
+            <OngletHistorique code={p.code} />
+          </Suspense>
         ) : (
           <div className="flex flex-col gap-4">
-            <Card>
-              <CardContent className="pt-5">
-                <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                  <Info libelle="Client">{p.client?.nom ?? '—'}</Info>
-                  <Info libelle="Responsable principal">
-                    {principal ? nomComplet(principal) : '—'}
-                  </Info>
-                  <Info libelle="Co-responsables">
-                    {p.responsables
-                      .filter((r) => !r.principal)
-                      .map(nomComplet)
-                      .join(', ') || '—'}
-                  </Info>
-                  <Info libelle="Dernière mise à jour">{formaterRelatif(p.derniereMiseAJour)}</Info>
-                  <Info libelle="Début">{formaterDate(p.dateDebut)}</Info>
-                  <Info libelle="Fin prévue">{formaterDate(p.dateFinPrevue)}</Info>
-                  <Info libelle="Fin réelle">{formaterDate(p.dateFinReelle)}</Info>
-                  <Info libelle="Charge estimée">
-                    {p.chargeEstimeeJH === null ? '—' : `${p.chargeEstimeeJH} j/h`}
-                  </Info>
-                  {voirBudget && (
-                    <>
-                      <Info libelle="Budget prévu">{formaterMontant(p.budgetPrevu)}</Info>
-                      <Info libelle="Budget consommé">{formaterMontant(p.budgetConsomme)}</Info>
-                    </>
-                  )}
-                </dl>
-              </CardContent>
-            </Card>
+            <Jalons projet={p} modifiable={modifiable} />
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-m">Fait marquant</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-s whitespace-pre-line">
-                  {p.faitMarquant ?? 'Aucun fait marquant.'}
-                </p>
-              </CardContent>
+            <Card className="flex flex-col gap-2 p-5">
+              <h2 className="etiquette font-texte">Fait marquant</h2>
+              <p className="text-m leading-relaxed whitespace-pre-line">
+                {p.faitMarquant ?? 'Aucun fait marquant.'}
+              </p>
             </Card>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <Jalons projet={p} modifiable={modifiable} />
+              <BlocagesProjet projet={p} modifiable={modifiable} />
+              <Risques projet={p} modifiable={modifiable} />
               <SectionCarte
                 titre="Actions ouvertes"
                 vide="Aucune action ouverte."
@@ -234,28 +233,48 @@ export default function FicheProjet() {
                 {p.actionsOuvertes.length > 0 && (
                   <ul className="flex flex-col divide-y divide-bordure">
                     {p.actionsOuvertes.map((a) => (
-                      <li key={a.id} className="flex flex-col py-2 text-s">
-                        <span>{a.libelle}</span>
+                      <li key={a.id} className="flex flex-col gap-0.5 py-2.5 text-s">
+                        <span className="font-semibold">{a.libelle}</span>
                         <span className="text-xs text-texte-doux">
-                          {nomComplet(a.responsable)} · échéance {formaterDate(a.echeance)}
+                          {nomComplet(a.responsable)} · échéance{' '}
+                          <span className="chiffres">{formaterDate(a.echeance)}</span>
                         </span>
                       </li>
                     ))}
                   </ul>
                 )}
               </SectionCarte>
-              <Risques projet={p} modifiable={modifiable} />
-              <BlocagesProjet projet={p} modifiable={modifiable} />
+              <Card className="p-5">
+                <h2 className="etiquette mb-3 font-texte">Informations</h2>
+                <dl className="grid grid-cols-2 gap-4">
+                  <Info libelle="Fin réelle">
+                    <span className="chiffres">{formaterDate(p.dateFinReelle)}</span>
+                  </Info>
+                  <Info libelle="Charge estimée">
+                    {p.chargeEstimeeJH === null ? '—' : `${p.chargeEstimeeJH} j/h`}
+                  </Info>
+                  {voirBudget && (
+                    <>
+                      <Info libelle="Budget prévu">
+                        <span className="chiffres">{formaterMontant(p.budgetPrevu)}</span>
+                      </Info>
+                      <Info libelle="Budget consommé">
+                        <span className="chiffres">{formaterMontant(p.budgetConsomme)}</span>
+                      </Info>
+                    </>
+                  )}
+                </dl>
+              </Card>
             </div>
           </div>
         )}
       </div>
 
       {modifiable && (
-        // Sur mobile : bouton fixe en bas, sous le pouce (au-dessus de la barre de navigation)
-        <div className="fixed inset-x-0 bottom-16 z-10 p-3 md:hidden">
-          <Button className="h-12 w-full shadow-2" onClick={() => setPanneau('maj')}>
-            <RefreshCw aria-hidden /> Mettre à jour la fiche
+        // Sur mobile : bouton fixe en bas, sous le pouce (au-dessus de la barre d'onglets)
+        <div className="fixed inset-x-0 bottom-14 z-10 p-3 md:hidden">
+          <Button className="h-12 w-full" onClick={() => setPanneau('maj')}>
+            <RefreshCw aria-hidden /> Mettre à jour ma fiche
           </Button>
         </div>
       )}
@@ -288,17 +307,22 @@ export default function FicheProjet() {
   );
 }
 
-function Retour() {
+function FilAriane({ code }: { code: string }) {
   return (
-    <Link
-      to="/projets"
-      className={variantesBouton({
-        variante: 'discret',
-        taille: 'petite',
-        className: 'self-start',
-      })}
-    >
-      <ArrowLeft aria-hidden /> Tous les projets
-    </Link>
+    <nav aria-label="Fil d’Ariane" className="text-s text-texte-doux">
+      <ol className="flex items-center gap-1.5">
+        <li>
+          <Link to="/projets" className="hover:text-texte hover:underline">
+            Projets
+          </Link>
+        </li>
+        <li aria-hidden>
+          <ChevronRight className="size-3.5" />
+        </li>
+        <li aria-current="page" className="chiffres text-texte">
+          {code}
+        </li>
+      </ol>
+    </nav>
   );
 }

@@ -18,6 +18,8 @@ const projet = (surcharge: Partial<ProjetResume>): ProjetResume => ({
   responsables: [],
   ficheAJour: false,
   anomalies: ['RESPONSABLE_A_DESIGNER', 'DATES_A_RENSEIGNER', 'CLIENT_A_RENSEIGNER'],
+  depuisDerniereReunion: null,
+  nouveau: false,
   ...surcharge,
 });
 

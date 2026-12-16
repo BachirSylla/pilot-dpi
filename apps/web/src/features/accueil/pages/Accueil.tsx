@@ -1,4 +1,3 @@
-import { nomComplet } from '@pilot-dpi/contrats';
 import { CircleAlert, FolderKanban } from 'lucide-react';
 import { Link } from 'react-router';
 import { Card } from '../../../components/ui/card.tsx';
@@ -16,7 +15,7 @@ export default function Accueil() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">Bonjour{moi ? `, ${nomComplet(moi)}` : ''}</h1>
+        <h1 className="text-2xl">Bonjour{moi ? ` ${moi.prenom}` : ''}</h1>
         <p className="text-s text-texte-doux">Le tableau de bord complet arrive à l’étape 5.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -24,9 +23,7 @@ export default function Accueil() {
           <Card className="flex items-center gap-4 p-5 transition-colors hover:bg-surface-2">
             <FolderKanban className="size-6 text-accent" aria-hidden />
             <div>
-              <p className="font-chiffres text-2xl font-semibold tabular-nums">
-                {tous.data?.total ?? '…'}
-              </p>
+              <p className="chiffres text-2xl font-semibold">{tous.data?.total ?? '…'}</p>
               <p className="text-s text-texte-doux">projets</p>
             </div>
           </Card>
@@ -34,11 +31,9 @@ export default function Accueil() {
         {coordinateur && (
           <Link to="/projets?aCompleter=true">
             <Card className="flex items-center gap-4 p-5 transition-colors hover:bg-surface-2">
-              <CircleAlert className="size-6 text-meteo-orange" aria-hidden />
+              <CircleAlert className="size-6 text-meteo-orange-texte" aria-hidden />
               <div>
-                <p className="font-chiffres text-2xl font-semibold tabular-nums">
-                  {aCompleter.data?.total ?? '…'}
-                </p>
+                <p className="chiffres text-2xl font-semibold">{aCompleter.data?.total ?? '…'}</p>
                 <p className="text-s text-texte-doux">fiches à compléter</p>
               </div>
             </Card>

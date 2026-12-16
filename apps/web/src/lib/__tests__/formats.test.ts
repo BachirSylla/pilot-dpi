@@ -15,7 +15,7 @@ describe('formats d’affichage', () => {
   });
 
   it('pourcentages et montants avec espaces insécables', () => {
-    expect(formaterPourcent(98)).toBe('98\u00a0%');
+    expect(formaterPourcent(98)).toBe('98\u202f%');
     expect(sansEspacesSpeciaux(formaterMontant(25_000_000))).toBe('25 000 000 FCFA');
   });
 

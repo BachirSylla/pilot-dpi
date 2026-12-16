@@ -20,7 +20,7 @@ export function EtatErreur({ erreur, reessayer }: { erreur: unknown; reessayer?:
   return (
     <div
       role="alert"
-      className="flex flex-col items-center gap-3 rounded-l border border-bordure bg-meteo-rouge-fond p-6 text-center text-meteo-rouge"
+      className="flex flex-col items-center gap-3 rounded-l border border-bordure bg-meteo-rouge-fond p-6 text-center text-meteo-rouge-texte"
     >
       <AlertTriangle className="size-6" aria-hidden />
       <p>{messageErreur(erreur)}</p>

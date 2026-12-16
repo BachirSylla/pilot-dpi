@@ -63,7 +63,7 @@ export default function ChangerMotDePasse() {
               {...register('motDePasseActuel')}
             />
             {errors.motDePasseActuel && (
-              <p className="text-xs text-meteo-rouge">{errors.motDePasseActuel.message}</p>
+              <p className="text-xs text-meteo-rouge-texte">{errors.motDePasseActuel.message}</p>
             )}
           </div>
           <div className="flex flex-col gap-1.5">
@@ -76,7 +76,7 @@ export default function ChangerMotDePasse() {
               {...register('nouveauMotDePasse')}
             />
             {errors.nouveauMotDePasse && (
-              <p className="text-xs text-meteo-rouge">{errors.nouveauMotDePasse.message}</p>
+              <p className="text-xs text-meteo-rouge-texte">{errors.nouveauMotDePasse.message}</p>
             )}
           </div>
           {changer.isError && <Alert variante="erreur">{messageErreur(changer.error)}</Alert>}

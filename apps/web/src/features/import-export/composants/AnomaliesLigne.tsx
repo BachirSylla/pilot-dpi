@@ -7,9 +7,9 @@ const PRESENTATION: Record<
   { icone: typeof Ban; classe: string; libelle: string }
 > = {
   CORRIGEE: { icone: CircleCheck, classe: 'text-texte-doux', libelle: 'Corrigé automatiquement' },
-  A_COMPLETER: { icone: CircleAlert, classe: 'text-meteo-orange', libelle: 'À compléter' },
+  A_COMPLETER: { icone: CircleAlert, classe: 'text-meteo-orange-texte', libelle: 'À compléter' },
   A_DECIDER: { icone: CircleHelp, classe: 'text-accent', libelle: 'À décider' },
-  IGNOREE: { icone: Ban, classe: 'text-meteo-rouge', libelle: 'Ligne ignorée' },
+  IGNOREE: { icone: Ban, classe: 'text-meteo-rouge-texte', libelle: 'Ligne ignorée' },
 };
 
 /** Anomalies d'une ligne : le niveau est porté par l'icône, la couleur et un libellé. */
