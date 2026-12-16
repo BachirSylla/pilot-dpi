@@ -5,10 +5,21 @@
 | Environnement | Où | Données | Rôle |
 |---|---|---|---|
 | **Développement** | Poste du développeur, `docker-compose.dev.yml` (PostgreSQL 16 + Mailpit) | Seed fictif | Coder et tester |
-| **Test (démonstration)** | Web sur **Vercel** ; API + PostgreSQL sur **Render** (ou Railway) | **Fictives uniquement** | Montrer l'application, faire tester l'équipe |
+| **Test (démonstration)** | **Render** : un seul Web Service (NestJS sert l'API et le build du web) + une base PostgreSQL Render | **Fictives uniquement** | Montrer l'application, faire tester l'équipe |
 | **Production** | VM interne d'ODS, `docker-compose.yml` | Réelles | Utilisation quotidienne. Déployée par le responsable technique, pas par le développeur. |
 
-**Pourquoi pas tout sur Vercel ?** Vercel exécute le code par petites fonctions à la demande. Il n'y a pas de serveur NestJS permanent, donc les tâches planifiées (rappels, alertes, file d'e-mails) ne tourneraient pas. Vercel n'héberge pas non plus PostgreSQL.
+**Pourquoi un seul service Render pour le test ?** Un serveur NestJS permanent fait tourner les tâches planifiées (rappels, alertes, file d'e-mails), ce que des fonctions à la demande comme Vercel ne permettent pas. Servir le web depuis NestJS donne une seule origine, comme en production derrière Nginx : pas de CORS ni de cookies inter-domaines, et un seul service à déployer.
+
+**Ce choix ne concerne que l'environnement de test.** La production reste sur la VM interne d'ODS avec `docker-compose.yml` (Nginx sert le web et relaie `/api` vers l'API).
+
+### Environnement de test sur Render (à mettre en place à l'étape 6)
+
+- **Web Service** Node : build `pnpm install && pnpm build`, démarrage `prisma migrate deploy` puis `node apps/api/dist/main.js`.
+- En test seulement, l'API sert `apps/web/dist` (par exemple avec `@nestjs/serve-static`, activé par une variable comme `SERVIR_WEB=true`) ; toutes les routes hors `/api` renvoient `index.html`. En production, cette option reste désactivée.
+- **PostgreSQL Render** : `DATABASE_URL` fournie par Render. Le script `contraintes_et_historique.sql` s'applique par les migrations, comme ailleurs.
+- `VITE_URL_API=/api/v1` (même origine), `URL_WEB` = URL du service Render.
+- E-mails : pas d'envoi réel vers l'extérieur ; SMTP de test ou envoi désactivé.
+- Données **fictives uniquement** (seed).
 
 **Règle absolue :** aucune donnée réelle (noms de clients, budgets, comptes rendus) hors des serveurs d'ODS.
 
