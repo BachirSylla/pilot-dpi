@@ -100,12 +100,20 @@ export default function Reunions() {
                       <TableCell className="chiffres">{r.nbActions}</TableCell>
                       <TableCell className="text-right">
                         {r.statut === 'CLOTUREE' && (
-                          <Link
-                            to={`/reunions/${r.numero}/seance`}
-                            className="font-medium text-accent hover:underline"
-                          >
-                            Revoir
-                          </Link>
+                          <span className="inline-flex gap-4">
+                            <Link
+                              to={`/reunions/${r.numero}/compte-rendu`}
+                              className="font-medium text-accent hover:underline"
+                            >
+                              Compte rendu
+                            </Link>
+                            <Link
+                              to={`/reunions/${r.numero}/seance`}
+                              className="font-medium text-accent hover:underline"
+                            >
+                              Revoir la séance
+                            </Link>
+                          </span>
                         )}
                       </TableCell>
                     </TableRow>

@@ -45,8 +45,8 @@ const exiger = createRequire(import.meta.url);
 let policesEnLigne: string | undefined;
 
 /**
- * Polices du design (licence OFL) intégrées en `data:` au document PDF : aucun appel
- * réseau, rendu identique sur toutes les machines. Inutile pour les e-mails.
+ * Polices du design (licence OFL) intégrées en `data:` au compte rendu (aperçu et PDF) :
+ * aucun appel réseau, rendu identique partout. Inutile pour les e-mails.
  */
 export function policesIntegrees(): string {
   policesEnLigne ??= [

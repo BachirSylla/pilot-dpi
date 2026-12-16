@@ -32,7 +32,7 @@ import {
 export interface OptionsRendu {
   statut: StatutCompteRendu;
   version: number;
-  /** Intègre les polices (PDF) ; l'aperçu à l'écran utilise celles de l'application */
+  /** Mise en page pour le PDF (sans marges ni fond) ; sinon, aperçu dans l'application */
   pourPdf: boolean;
   genereLe: string;
 }
@@ -69,7 +69,7 @@ const LOGO = `<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"
 
 function styles(pourPdf: boolean): string {
   return `
-${pourPdf ? policesIntegrees() : ''}
+${policesIntegrees()}
 *{box-sizing:border-box}
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;background:${pourPdf ? c('--couleur-surface') : c('--couleur-fond')};color:${c('--couleur-texte')};font-family:${POLICE_TEXTE};font-size:10.5pt;line-height:1.5}
@@ -121,12 +121,12 @@ ul.decisions li::before{content:"D";position:absolute;left:0;top:1px;font-size:7
 `;
 }
 
-function tableauActions(lignes: LigneActionCR[], avecStatut = false): string {
+function tableauActions(lignes: LigneActionCR[], avecStatut = false, avecProjet = true): string {
   if (!lignes.length) return `<p class="vide">Aucune.</p>`;
-  return `<table><thead><tr><th>Action</th><th>Responsable</th><th>Échéance</th><th>Projet</th>${avecStatut ? '<th>Statut</th>' : ''}</tr></thead><tbody>${lignes
+  return `<table><thead><tr><th>Action</th><th>Responsable</th><th>Échéance</th>${avecProjet ? '<th>Projet</th>' : ''}${avecStatut ? '<th>Statut</th>' : ''}</tr></thead><tbody>${lignes
     .map(
       (l) =>
-        `<tr><td>${e(l.libelle)}</td><td>${e(l.responsable)}</td><td class="date">${formaterDate(l.echeance)}</td><td>${l.projet ? `<span class="code">${e(l.projet)}</span>` : '<span class="faible">—</span>'}</td>${avecStatut ? `<td>${LIBELLES_STATUT_ACTION[l.statut]}</td>` : ''}</tr>`,
+        `<tr><td>${e(l.libelle)}</td><td>${e(l.responsable)}</td><td class="date">${formaterDate(l.echeance)}</td>${avecProjet ? `<td>${l.projet ? `<span class="code">${e(l.projet)}</span>` : '<span class="faible">—</span>'}</td>` : ''}${avecStatut ? `<td>${LIBELLES_STATUT_ACTION[l.statut]}</td>` : ''}</tr>`,
     )
     .join('')}</tbody></table>`;
 }
@@ -184,7 +184,7 @@ function projet(p: ProjetCR): string {
   ${blocTexte('Points abordés', p.pointsAbordes)}
   ${blocTexte('Blocages évoqués', p.blocagesEvoques)}
   ${p.decisions.length ? `<div class="bloc"><div class="legende">Décisions</div><ul class="decisions">${p.decisions.map((d) => `<li>${e(d)}</li>`).join('')}</ul></div>` : ''}
-  ${p.actions.length ? `<div class="bloc"><div class="legende">Actions</div>${tableauActions(p.actions)}</div>` : ''}
+  ${p.actions.length ? `<div class="bloc"><div class="legende">Actions</div>${tableauActions(p.actions, false, false)}</div>` : ''}
   ${p.traite ? '' : '<div class="non-traite">Projet non abordé en séance.</div>'}
 </article>`;
 }
@@ -302,8 +302,8 @@ export function rendreCompteRendu(contenu: ContenuCompteRendu, options: OptionsR
 <body><div class="page">
 <header>
   <div class="marque">${LOGO}<span class="nom">PILOT DPI</span><span class="legende">Département Production &amp; Ingénierie</span>${etat}</div>
-  <div class="legende">Compte rendu</div>
-  <h1>${e(reunion.titre)} n° ${reunion.numero}</h1>
+  <div class="legende">Compte rendu · réunion n° ${reunion.numero}</div>
+  <h1>${e(reunion.titre)}</h1>
   <div class="sous-titre">${sousTitre}</div>
 </header>
 ${corps}
