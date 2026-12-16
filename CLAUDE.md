@@ -31,22 +31,30 @@ Porteur du projet : Bachir Sylla (développeur, DPI). Langue du projet : **fran�
 | `docs/09-decisions.md` | Journal des décisions et leurs raisons |
 | `docs/annexes/` | Analyse du fichier Excel actuel, fichier d'import fictif, page du modèle de données |
 
-## Stack (décidée — ne pas changer sans accord)
+## Stack
 
-- **Monorepo pnpm** : `apps/api`, `apps/web`, `packages/contrats`
-- **Runtime** : Node 24 LTS, imposé par `devEngines` dans `package.json` (pnpm le télécharge si le Node du poste est différent) · **TypeScript 6** (le 7 n'est pas encore pris en charge par l'outillage, voir D26)
-- **Backend** : NestJS 12 (ESM, imports en `.js`) + TypeScript strict
-- **Base** : PostgreSQL 16 + **Prisma 7.10** (`prisma-client` generator, `@prisma/adapter-pg`, `prisma.config.ts`)
-- **Validation** : schémas **Zod** dans `packages/contrats`, partagés entre front et back (pipe de validation Zod côté Nest)
-- **Auth** : e-mail + mot de passe (argon2), JWT dans un cookie httpOnly, 3 rôles : `COORDINATEUR`, `RESPONSABLE`, `MEMBRE`
-- **Tâches planifiées** : `@nestjs/schedule` · **Événements internes** : `@nestjs/event-emitter`
-- **E-mail** : Nodemailer (SMTP) · **PDF** : Puppeteer (HTML → PDF) · **Excel** : exceljs
-- **Doc API** : `@nestjs/swagger` sur `/api/docs`
-- **Frontend** : React + Vite (dernières versions stables) + TypeScript strict, React Router, TanStack Query, React Hook Form + Zod
-- **UI** : Tailwind CSS + shadcn/ui (composants copiés dans le projet, entièrement stylables), Recharts pour les graphiques, lucide-react pour les icônes
-- **Tests** : Vitest partout (api, web, contrats — voir D25), Testing Library (web), supertest (routes API), Playwright pour quelques parcours de bout en bout
-- **Qualité** : ESLint + Prettier, Husky + lint-staged
-- **Production** : Docker Compose (postgres, api, web/nginx) sur une VM interne ODS
+### Choix structurants (à garder — ne pas changer sans accord de Bachir)
+
+- **Hébergement** : auto-hébergé sous **Docker Compose** sur une VM interne ODS (postgres, api, web/nginx)
+- **Backend** : **NestJS** + **PostgreSQL**
+- **Accès aux données** : **Prisma** (schéma de référence `docs/modele/schema.prisma`)
+- **Historique** : tenu par un **trigger PostgreSQL**, jamais par l'application
+- **Frontend** : **SPA React** (pas de rendu côté serveur)
+- **Monorepo** : `apps/api`, `apps/web`, `packages/contrats`, avec des **contrats partagés** (types, énumérations, validations) entre front et back
+- **UI** : **Tailwind CSS + shadcn/ui** (composants copiés dans le projet, stylés uniquement par les tokens)
+- **Authentification interne** : e-mail + mot de passe, 3 rôles `COORDINATEUR`, `RESPONSABLE`, `MEMBRE`, sans fournisseur d'identité externe
+
+### Le reste : au choix de Claude, selon les bonnes pratiques
+
+Bibliothèques et outils (validation, tests, PDF, e-mail, Excel, tâches planifiées, graphiques, lint…) sont choisis selon les bonnes pratiques du moment. Chaque choix ou changement est **tracé dans `docs/09-decisions.md`**, dans le même commit. Exigences à respecter :
+
+- **TypeScript strict** partout, pas de `any` non justifié
+- **Aucun service externe en production** : tout tourne sur la VM ODS (pas de SaaS, de télémétrie ni d'API tierce)
+- **Léger** : peu de dépendances, bien maintenues ; préférer ce que le framework fournit déjà
+- **Testable** : chaque bibliothèque peut être remplacée ou simulée dans les tests
+- **Sécurisé** : versions maintenues, mots de passe hachés (argon2id), secrets hors du dépôt
+
+Choix en vigueur (détail et raisons dans `docs/09-decisions.md`) : pnpm 11 · Node 24 LTS fourni par `devEngines` · TypeScript 6 · NestJS 12 (ESM) · Prisma 7 (`prisma-client`, `@prisma/adapter-pg`) · Zod · JWT en cookie httpOnly · `@nestjs/schedule`, `@nestjs/event-emitter`, `@nestjs/swagger` · Nodemailer · Puppeteer · exceljs · Vite, React Router, TanStack Query, React Hook Form · Recharts, lucide-react · Vitest, Testing Library, supertest, Playwright · ESLint, Prettier, Husky + lint-staged.
 
 ## Règles d'or
 
