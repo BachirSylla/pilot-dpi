@@ -72,6 +72,8 @@ export type StatutRisque = (typeof STATUTS_RISQUE)[number];
 export type CategorieBlocage = (typeof CATEGORIES_BLOCAGE)[number];
 export type StatutBlocage = (typeof STATUTS_BLOCAGE)[number];
 export type StatutAction = (typeof STATUTS_ACTION)[number];
+export type StatutReunion = (typeof STATUTS_REUNION)[number];
+export type Presence = (typeof PRESENCES)[number];
 export type OperationHistorique = (typeof OPERATIONS_HISTORIQUE)[number];
 
 export const ENUMERATIONS = {

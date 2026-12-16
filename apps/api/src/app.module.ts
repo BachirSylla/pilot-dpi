@@ -12,6 +12,7 @@ import { HistoriqueModule } from './modules/historique/historique.module.js';
 import { ImportExportModule } from './modules/import-export/import-export.module.js';
 import { ParametresModule } from './modules/parametres/parametres.module.js';
 import { ProjetsModule } from './modules/projets/projets.module.js';
+import { ReunionsModule } from './modules/reunions/reunions.module.js';
 import { SanteModule } from './modules/sante/sante.module.js';
 import { UtilisateursModule } from './modules/utilisateurs/utilisateurs.module.js';
 
@@ -33,6 +34,7 @@ import { UtilisateursModule } from './modules/utilisateurs/utilisateurs.module.j
     ProjetsModule,
     ActionsModule,
     BlocagesModule,
+    ReunionsModule,
     HistoriqueModule,
     ImportExportModule,
   ],

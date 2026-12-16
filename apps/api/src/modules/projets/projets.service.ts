@@ -340,10 +340,10 @@ export class ProjetsService {
     leverViolations(verifierReglesProjet({ ...donnees, nbActionsOuvertes }));
 
     const maintenant = this.horloge.maintenant();
-    await this.prisma.executerEnTantQue(moi.id, async (tx) => {
-      if (donnees.nouvelleAction) {
-        await this.actions.creerPourProjet(tx, projet.id, donnees.nouvelleAction);
-      }
+    const actionCreee = await this.prisma.executerEnTantQue(moi.id, async (tx) => {
+      const actionId = donnees.nouvelleAction
+        ? await this.actions.creerPourProjet(tx, projet.id, donnees.nouvelleAction)
+        : null;
       await tx.projet.update({
         where: { id: projet.id },
         data: {
@@ -357,7 +357,9 @@ export class ProjetsService {
           derniereMiseAJour: maintenant,
         },
       });
+      return actionId;
     });
+    if (actionCreee) this.actions.signalerCreation(actionCreee);
     this.signalerMiseAJour(projet.id, projet.code);
     return this.detail(projet.code, moi.role);
   }
