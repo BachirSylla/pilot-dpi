@@ -28,3 +28,7 @@ Chaque décision importante, avec sa raison. Ajouter une entrée quand une déci
 | D22 | 15/12/2026 | Codes projet attribués par une séquence PostgreSQL (`prochain_code_projet()`) | Aucun doublon, même avec des créations simultanées ou après un import |
 | D23 | 15/12/2026 | PDF par Puppeteer, à partir du **même gabarit HTML** que l'aperçu à l'écran | Le PDF ressemble exactement à ce qu'on a relu |
 | D24 | 15/12/2026 | Le design visuel est une étape dédiée ; d'ici là, interface neutre construite **uniquement sur des tokens** | Appliquer le design sans réécrire les composants |
+| D25 | 16/12/2026 | **Vitest** pour les tests de l'API (au lieu de Jest), comme pour le web | NestJS 12 est publié en ESM uniquement et son modèle de projet utilise Vitest ; Jest gère mal l'ESM. Un seul outil de test dans tout le monorepo. *À confirmer par Bachir.* |
+| D26 | 16/12/2026 | **TypeScript 6.0** et non 7 | typescript-eslint, la CLI Nest et l'écosystème de tests ne prennent pas encore en charge TypeScript 7 |
+| D27 | 16/12/2026 | **Node 24 LTS** imposé par `devEngines.runtime` (téléchargé par pnpm si besoin) | Prisma 7, jsdom et lint-staged exigent un Node récent (≥ 22.18, voire 24.15) ; le poste peut garder une autre version |
+| D28 | 16/12/2026 | PostgreSQL de développement exposé sur le port **5433** (modifiable par `POSTGRES_PORT`) | Évite le conflit avec un PostgreSQL déjà installé sur le poste |

@@ -16,7 +16,8 @@
 
 ```bash
 # Base
-DATABASE_URL=postgresql://pilot:motdepasse@localhost:5432/pilot_dpi
+POSTGRES_PORT=5433                     # port de PostgreSQL sur le poste (dev)
+DATABASE_URL=postgresql://pilot:motdepasse@localhost:5433/pilot_dpi
 
 # API
 PORT=3000

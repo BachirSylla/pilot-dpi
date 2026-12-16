@@ -3,9 +3,10 @@ node_modules/
 dist/
 .turbo/
 coverage/
+*.tsbuildinfo
 
-# Client Prisma généré
-apps/api/src/generated/
+# Code généré (client Prisma, etc.)
+generated/
 
 # Secrets
 .env
@@ -14,6 +15,13 @@ apps/api/src/generated/
 
 # Données réelles : ne jamais versionner
 donnees-reelles/
+
+# Fichiers produits en développement (PDF, imports)
+donnees/
+
+# Tests de bout en bout
+test-results/
+playwright-report/
 
 # Divers
 .DS_Store

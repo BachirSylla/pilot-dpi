@@ -1,0 +1,49 @@
+{
+  "name": "pilot-dpi",
+  "private": true,
+  "description": "PILOT DPI — pilotage des projets et des réunions de coordination du DPI (ODS)",
+  "type": "module",
+  "packageManager": "pnpm@11.0.9",
+  "engines": {
+    "pnpm": ">=11"
+  },
+  "scripts": {
+    "predev": "pnpm --filter @pilot-dpi/contrats build",
+    "dev": "pnpm --parallel --filter @pilot-dpi/contrats --filter api --filter web dev",
+    "build": "pnpm --filter @pilot-dpi/contrats build && pnpm --filter api --filter web build",
+    "pretest": "pnpm --filter @pilot-dpi/contrats build",
+    "test": "pnpm -r test",
+    "lint": "eslint . && prettier --check .",
+    "lint:fix": "eslint . --fix && prettier --write .",
+    "typecheck": "pnpm --filter @pilot-dpi/contrats build && pnpm -r typecheck",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml,css,html}": "prettier --write"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^24.15.0",
+      "onFail": "download"
+    }
+  }
+}

@@ -190,8 +190,8 @@ features/projets/
 
 | Niveau | Outil | Ce qu'on teste |
 |---|---|---|
-| Unitaires | Jest / Vitest | Règles métier (`RG-xx`), calcul des alertes, mappers, formats |
-| Intégration API | Jest + PostgreSQL de test (Docker) | Routes complètes, droits, trigger d'historique, `cloturer_reunion()`, import du fichier fictif |
+| Unitaires | Vitest | Règles métier (`RG-xx`), calcul des alertes, mappers, formats |
+| Intégration API | Vitest + supertest + PostgreSQL de test (Docker) | Routes complètes, droits, trigger d'historique, `cloturer_reunion()`, import du fichier fictif |
 | Composants | Vitest + Testing Library | Formulaires, affichage du delta, états vides et d'erreur |
 | Bout en bout | Playwright | 3 parcours : mettre à jour sa fiche · tenir une réunion jusqu'à la clôture · envoyer le compte rendu |
 

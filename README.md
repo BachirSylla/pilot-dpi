@@ -4,7 +4,8 @@ Plateforme interne d'ODS pour piloter les projets du DPI et tenir les réunions 
 
 ## Où en est le projet
 
-Phase de **spécification terminée**. Le développement commence à l'étape 0 (voir `docs/07-feuille-de-route.md`).
+Étape 0 (préparation du dépôt) terminée. Prochaine étape : le socle (voir `docs/07-feuille-de-route.md`).
+Pour démarrer en local, voir la section « Commandes » de `CLAUDE.md`.
 
 ## Lire les spécifications
 

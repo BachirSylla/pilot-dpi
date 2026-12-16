@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+apps/api/src/generated
+# Spécifications rédigées à la main : mise en forme conservée telle quelle
+docs
+CLAUDE.md
+README.md

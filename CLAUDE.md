@@ -34,7 +34,8 @@ Porteur du projet : Bachir Sylla (développeur, DPI). Langue du projet : **fran�
 ## Stack (décidée — ne pas changer sans accord)
 
 - **Monorepo pnpm** : `apps/api`, `apps/web`, `packages/contrats`
-- **Backend** : NestJS (dernière version stable) + TypeScript strict
+- **Runtime** : Node 24 LTS, imposé par `devEngines` dans `package.json` (pnpm le télécharge si le Node du poste est différent) · **TypeScript 6** (le 7 n'est pas encore pris en charge par l'outillage, voir D26)
+- **Backend** : NestJS 12 (ESM, imports en `.js`) + TypeScript strict
 - **Base** : PostgreSQL 16 + **Prisma 7.10** (`prisma-client` generator, `@prisma/adapter-pg`, `prisma.config.ts`)
 - **Validation** : schémas **Zod** dans `packages/contrats`, partagés entre front et back (pipe de validation Zod côté Nest)
 - **Auth** : e-mail + mot de passe (argon2), JWT dans un cookie httpOnly, 3 rôles : `COORDINATEUR`, `RESPONSABLE`, `MEMBRE`
@@ -43,7 +44,7 @@ Porteur du projet : Bachir Sylla (développeur, DPI). Langue du projet : **fran�
 - **Doc API** : `@nestjs/swagger` sur `/api/docs`
 - **Frontend** : React + Vite (dernières versions stables) + TypeScript strict, React Router, TanStack Query, React Hook Form + Zod
 - **UI** : Tailwind CSS + shadcn/ui (composants copiés dans le projet, entièrement stylables), Recharts pour les graphiques, lucide-react pour les icônes
-- **Tests** : Jest (api), Vitest + Testing Library (web), Playwright pour quelques parcours de bout en bout
+- **Tests** : Vitest partout (api, web, contrats — voir D25), Testing Library (web), supertest (routes API), Playwright pour quelques parcours de bout en bout
 - **Qualité** : ESLint + Prettier, Husky + lint-staged
 - **Production** : Docker Compose (postgres, api, web/nginx) sur une VM interne ODS
 
@@ -65,17 +66,30 @@ Porteur du projet : Bachir Sylla (développeur, DPI). Langue du projet : **fran�
 Gestion de tickets ou de sprints, saisie de temps détaillée, facturation, accès pour les clients externes, application mobile native, signature électronique OSIGN du compte rendu, notifications WhatsApp/SMS.
 Les deux derniers points sont **prévus** : l'architecture les rend faciles à ajouter (statut `VALIDE` du compte rendu, canaux de notification interchangeables), mais on ne les code pas maintenant.
 
-## Commandes (à compléter à l'étape 0)
+## Commandes
+
+Prérequis : pnpm 11 et Docker Desktop. Node 24 est fourni par pnpm (`devEngines`).
 
 ```bash
-pnpm install                     # dépendances de tout le monorepo
-pnpm dev                         # api + web en parallèle
-pnpm --filter api prisma:migrate # migrations
-pnpm --filter api seed           # données fictives de développement
-pnpm test                        # tous les tests
-pnpm lint                        # ESLint + Prettier
-docker compose up -d             # stack complète, comme en production
+pnpm install                                     # dépendances de tout le monorepo
+cp .env.example .env                             # puis compléter (JWT_SECRET…)
+docker compose -f docker-compose.dev.yml up -d   # PostgreSQL 16 (port 5433) + Mailpit (http://localhost:8025)
+pnpm dev                                         # contrats (watch) + api (http://localhost:3000/api/v1) + web (http://localhost:5173)
+pnpm build                                       # build de contrats, api et web
+pnpm test                                        # tous les tests (Vitest)
+pnpm lint                                        # ESLint + vérification Prettier
+pnpm lint:fix                                    # corrige ce qui peut l'être
+pnpm typecheck                                   # tsc --noEmit sur chaque paquet
+pnpm --filter api test                           # tests d'un seul paquet (api, web, @pilot-dpi/contrats)
+
+# À partir de l'étape 1
+pnpm --filter api prisma:migrate                 # migrations
+pnpm --filter api seed                           # données fictives de développement
+docker compose up -d                             # stack complète, comme en production (étape 6)
 ```
+
+Un hook Husky lance lint-staged (ESLint + Prettier sur les fichiers modifiés) à chaque commit.
+`packages/contrats` est compilé dans `dist/` : `pnpm dev`, `pnpm test` et `pnpm build` le font d'abord.
 
 ## Conventions de code
 
@@ -89,8 +103,8 @@ docker compose up -d             # stack complète, comme en production
 ## État d'avancement
 
 - [x] Cadrage, décisions, modèle de données (validé par le moteur Prisma, SQL testé sur PostgreSQL 16)
-- [ ] Étape 0 — Préparation du dépôt  ← **prochaine étape**
-- [ ] Étape 1 — Socle
+- [x] Étape 0 — Préparation du dépôt
+- [ ] Étape 1 — Socle  ← **prochaine étape**
 - [ ] Étape 2 — Mise à jour & historique
 - [ ] Étape 3 — Réunions
 - [ ] Étape 4 — Compte rendu & notifications
