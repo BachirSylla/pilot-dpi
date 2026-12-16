@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tableau de bord</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:#F2F4F7}
+a{color:#3647BA}a:hover{color:#2A3896}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #F2F4F7; color: #212857; font-family: Geist, 'Segoe UI', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+
+  <nav aria-label="Navigation principale" style="flex: 1 1 220px; max-width: 248px; box-sizing: border-box; padding: 24px 16px; background: #212857; color: #C5CBDA; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 22px">
+      <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#2E3577"/><path d="M7 18 L12 12 L16 15 L21 8" stroke="#F39221" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="8" r="2.2" fill="#FFFFFF"/></svg>
+      <span style="font-family: 'Familjen Grotesk', Geist, sans-serif; font-weight: 700; font-size: 17px; color: #FFFFFF; letter-spacing: 0.02em">PILOT DPI</span>
+    </div>
+    <a href="#" aria-current="page" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 44px; box-sizing: border-box; border-radius: 10px; background: #2E3577; color: #FFFFFF; text-decoration: none; font-weight: 500"><svg width="18" height="18" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="12" y="3" width="7" height="7" rx="2"/><rect x="3" y="12" width="7" height="7" rx="2"/><rect x="12" y="12" width="7" height="7" rx="2"/></svg>Tableau de bord</a>
+    <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 44px; box-sizing: border-box; border-radius: 10px; color: #C5CBDA; text-decoration: none"><svg width="18" height="18" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h14M4 11h14M4 16h9"/></svg>Projets<span style="margin-left: auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: #8A93A8">27</span></a>
+    <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 44px; box-sizing: border-box; border-radius: 10px; color: #C5CBDA; text-decoration: none"><svg width="18" height="18" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="16" height="15" rx="3"/><path d="M3 9h16M8 2v4M14 2v4"/></svg>Réunions</a>
+    <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 44px; box-sizing: border-box; border-radius: 10px; color: #C5CBDA; text-decoration: none"><svg width="18" height="18" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="16" height="16" rx="4"/><path d="M7 11.5 L10 14.5 L15.5 8"/></svg>Mes actions<span style="margin-left: auto; font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 600; color: #FF9EA2">2</span></a>
+    <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 44px; box-sizing: border-box; border-radius: 10px; color: #C5CBDA; text-decoration: none"><svg width="18" height="18" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="3"/><path d="M11 2v3M11 17v3M2 11h3M17 11h3M4.6 4.6l2.1 2.1M15.3 15.3l2.1 2.1M4.6 17.4l2.1-2.1M15.3 6.7l2.1-2.1"/></svg>Administration</a>
+    <div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px 10px 0; border-top: 1px solid #2E3577">
+      <span style="width: 34px; height: 34px; border-radius: 50%; background: #3647BA; color: #FFFFFF; display: grid; place-items: center; font-size: 12px; font-weight: 600">MD</span>
+      <span style="display: flex; flex-direction: column; line-height: 1.3"><span style="color: #FFFFFF; font-weight: 500; font-size: 14px">Mariama DIOUF</span><span style="font-size: 12px; color: #8A93A8">Coordinatrice</span></span>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 36px 40px; display: flex; flex-direction: column; gap: 24px">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+      <h1 style="margin: 0; font-family: 'Familjen Grotesk', Geist, sans-serif; font-weight: 600; font-size: 34px; letter-spacing: -0.02em">Bonjour Mariama</h1>
+      <label style="flex: 0 1 380px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DFE3EA; color: #5A6472"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg><input type="search" placeholder="Rechercher un projet, une action…" aria-label="Recherche" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-family: inherit; font-size: 15px; color: #212857"><kbd style="font-family: 'Geist Mono', monospace; font-size: 11px; padding: 2px 6px; border-radius: 5px; border: 1px solid #DFE3EA">Ctrl K</kbd></label>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 20px; border-radius: 16px; background: #212857; color: #EEF1F8">
+      <span style="font-family: 'Geist Mono', monospace; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: #B4BCF3">PROCHAINE RÉUNION</span>
+      <span style="font-size: 17px; font-weight: 600">n° 24 · jeudi 18 déc. · 10 h 00</span>
+      <span style="font-size: 15px; color: #C5CBDA">dans 2 jours</span>
+      <span style="margin-left: auto; font-size: 15px"><b style="font-family: 'Geist Mono', monospace">15</b> / 18 fiches à jour</span>
+      <button type="button" style="font-family: inherit; font-size: 15px; font-weight: 600; color: #212857; background: #FFFFFF; border: 0; border-radius: 10px; padding: 0 16px; height: 44px">Relancer les 3 retardataires</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+      <a href="#" style="text-decoration: none; color: inherit; padding: 18px 20px; border-radius: 16px; background: #FFFFFF; border: 1px solid #DFE3EA; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; color: #5A6472">Projets actifs</span>
+        <span style="font-family: 'Geist Mono', monospace; font-size: 36px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em">21</span>
+        <span style="font-size: 13px; color: #5A6472"><b style="color: #0A6575">+1</b> nouveau depuis la n° 23</span>
+      </a>
+      <a href="#" style="text-decoration: none; color: inherit; padding: 18px 20px; border-radius: 16px; background: #FFFFFF; border: 1px solid #DFE3EA; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 13px; color: #5A6472">Météo du portefeuille</span>
+        <div style="display: flex; height: 14px; border-radius: 999px; overflow: hidden; gap: 2px"><div style="flex: 14; background: #1E8E5A"></div><div style="flex: 4; background: #CC6A12"></div><div style="flex: 3; background: #D2373C"></div></div>
+        <div style="display: flex; gap: 14px; font-family: 'Geist Mono', monospace; font-size: 13px">
+          <span style="display: inline-flex; align-items: center; gap: 5px"><svg width="11" height="11" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="#1E8E5A"/></svg>14</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px"><svg width="11" height="11" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.2 L13.3 12.6 H0.7 Z" fill="#CC6A12"/></svg>4</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px"><svg width="11" height="11" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0.6 L13.4 7 L7 13.4 L0.6 7 Z" fill="#D2373C"/></svg>3</span>
+        </div>
+      </a>
+      <a href="#" style="text-decoration: none; color: inherit; padding: 18px 20px; border-radius: 16px; background: #FFFFFF; border: 1px solid #DFE3EA; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; color: #5A6472">Alertes actives</span>
+        <span style="font-family: 'Geist Mono', monospace; font-size: 36px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em">7</span>
+        <span style="font-size: 13px; font-weight: 600; color: #A8242A">dont 2 critiques</span>
+      </a>
+      <a href="#" style="text-decoration: none; color: inherit; padding: 18px 20px; border-radius: 16px; background: #FFFFFF; border: 1px solid #DFE3EA; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; color: #5A6472">Actions en retard</span>
+        <span style="font-family: 'Geist Mono', monospace; font-size: 36px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em">5</span>
+        <span style="font-size: 13px; color: #5A6472">sur 23 actions ouvertes</span>
+      </a>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+      <section style="flex: 999 1 480px; min-width: 0; background: #FFFFFF; border: 1px solid #DFE3EA; border-radius: 16px; padding: 22px 24px; display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0 0 10px; font-family: 'Familjen Grotesk', Geist, sans-serif; font-weight: 600; font-size: 21px">À regarder en premier</h2>
+        <a href="#" style="display: flex; align-items: center; gap: 14px; padding: 12px 10px; border-radius: 10px; text-decoration: none; color: inherit; border-bottom: 1px solid #EEF0F4">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0.6 L13.4 7 L7 13.4 L0.6 7 Z" fill="#D2373C"/></svg>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 5px; border: 1.5px solid #212857">P001</span>
+          <span style="display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35"><span style="font-weight: 600">SIGNA BANQUE-A</span><span style="font-size: 13px; color: #5A6472">Passé au rouge · fin prévue +31 j · aucune action ouverte</span></span>
+          <span style="font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #FBE3E3; color: #A8242A">Critique</span>
+        </a>
+        <a href="#" style="display: flex; align-items: center; gap: 14px; padding: 12px 10px; border-radius: 10px; text-decoration: none; color: inherit; border-bottom: 1px solid #EEF0F4">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="#1E8E5A"/></svg>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 5px; border: 1.5px solid #212857">P007</span>
+          <span style="display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35"><span style="font-weight: 600">Portail Emploi</span><span style="font-size: 13px; color: #5A6472">Recul d'avancement : 99 → 95 % <b style="color: #A8242A">−4</b></span></span>
+          <span style="font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #FBEEDD; color: #95520F">Attention</span>
+        </a>
+        <a href="#" style="display: flex; align-items: center; gap: 14px; padding: 12px 10px; border-radius: 10px; text-decoration: none; color: inherit; border-bottom: 1px solid #EEF0F4">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.2 L13.3 12.6 H0.7 Z" fill="#CC6A12"/></svg>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 5px; border: 1.5px solid #212857">P011</span>
+          <span style="display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35"><span style="font-weight: 600">Textes Juridiques</span><span style="font-size: 13px; color: #5A6472">Bloqué en fin de projet : 98 % depuis 46 jours</span></span>
+          <span style="font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #FBEEDD; color: #95520F">Attention</span>
+        </a>
+        <a href="#" style="display: flex; align-items: center; gap: 14px; padding: 12px 10px; border-radius: 10px; text-decoration: none; color: inherit">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#A8242A" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></svg>
+          <span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 5px; border: 1.5px solid #212857">P001</span>
+          <span style="display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35"><span style="font-weight: 600">Relancer le client (accès proxy)</span><span style="font-size: 13px; color: #5A6472">Action · Awa DIALLO · en retard de 3 j</span></span>
+          <span style="font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #FBEEDD; color: #95520F">Attention</span>
+        </a>
+      </section>
+
+      <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+        <section style="background: #FFFFFF; border: 1px solid #DFE3EA; border-radius: 16px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-family: 'Familjen Grotesk', Geist, sans-serif; font-weight: 600; font-size: 21px">Avancement moyen</h2>
+          <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-family: 'Geist Mono', monospace; font-size: 30px; font-weight: 600">74 %</span><span style="font-family: 'Geist Mono', monospace; font-size: 14px; font-weight: 600; color: #3647BA">+3 en 6 réunions</span></div>
+          <svg viewBox="0 0 300 90" role="img" aria-label="Avancement moyen sur les 6 dernières réunions : 71, 71, 72, 73, 73, 74 %" style="width: 100%; height: auto">
+            <line x1="0" y1="80" x2="300" y2="80" stroke="#EEF0F4" stroke-width="1"/>
+            <line x1="0" y1="45" x2="300" y2="45" stroke="#EEF0F4" stroke-width="1"/>
+            <line x1="0" y1="10" x2="300" y2="10" stroke="#EEF0F4" stroke-width="1"/>
+            <path d="M10 64 L66 64 L122 55 L178 44 L234 41 L290 30 L290 80 L10 80 Z" fill="#E8EAF7"/>
+            <path d="M10 64 L66 64 L122 55 L178 44 L234 41 L290 30" stroke="#3647BA" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+            <circle cx="290" cy="30" r="5" fill="#3647BA" stroke="#FFFFFF" stroke-width="2"/>
+          </svg>
+          <div style="display: flex; justify-content: space-between; font-family: 'Geist Mono', monospace; font-size: 11px; color: #5A6472"><span>n° 18</span><span>n° 23</span></div>
+        </section>
+
+        <section style="background: #FFFFFF; border: 1px solid #DFE3EA; border-radius: 16px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-family: 'Familjen Grotesk', Geist, sans-serif; font-weight: 600; font-size: 21px">Charge par personne</h2>
+          <div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 28px; align-items: center; gap: 10px 12px; font-size: 14px">
+            <span>Coumba SECK</span><div style="height: 10px; border-radius: 999px; background: #212857; width: 100%"></div><span style="font-family: 'Geist Mono', monospace; text-align: right">5</span>
+            <span>Awa DIALLO</span><div style="height: 10px; border-radius: 999px; background: #212857; width: 80%"></div><span style="font-family: 'Geist Mono', monospace; text-align: right">4</span>
+            <span>Moussa SARR</span><div style="height: 10px; border-radius: 999px; background: #8A93A1; width: 40%"></div><span style="font-family: 'Geist Mono', monospace; text-align: right">2</span>
+            <span>Modou CISSE</span><div style="height: 10px; border-radius: 999px; background: #8A93A1; width: 40%"></div><span style="font-family: 'Geist Mono', monospace; text-align: right">2</span>
+          </div>
+          <span style="font-size: 13px; color: #5A6472">Projets portés. Deux personnes portent un tiers du portefeuille.</span>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

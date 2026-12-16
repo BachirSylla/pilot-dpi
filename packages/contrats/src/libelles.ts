@@ -1,4 +1,15 @@
-import type { Meteo, Priorite, Role, StatutProjet } from './enums.js';
+import type {
+  CategorieBlocage,
+  Meteo,
+  NiveauRisque,
+  Priorite,
+  Role,
+  StatutAction,
+  StatutBlocage,
+  StatutJalon,
+  StatutProjet,
+  StatutRisque,
+} from './enums.js';
 
 /** Libellés d'interface : les mêmes à l'écran, dans le PDF et dans les e-mails. */
 
@@ -26,4 +37,43 @@ export const LIBELLES_PRIORITE: Record<Priorite, string> = {
   HAUTE: 'Haute',
   MOYENNE: 'Moyenne',
   BASSE: 'Basse',
+};
+
+export const LIBELLES_STATUT_JALON: Record<StatutJalon, string> = {
+  A_VENIR: 'À venir',
+  EN_COURS: 'En cours',
+  ATTEINT: 'Atteint',
+  ANNULE: 'Annulé',
+};
+
+export const LIBELLES_NIVEAU_RISQUE: Record<NiveauRisque, string> = {
+  FAIBLE: 'Faible',
+  MOYEN: 'Moyen',
+  ELEVE: 'Élevé',
+};
+
+export const LIBELLES_STATUT_RISQUE: Record<StatutRisque, string> = {
+  OUVERT: 'Ouvert',
+  CLOS: 'Clos',
+};
+
+export const LIBELLES_CATEGORIE_BLOCAGE: Record<CategorieBlocage, string> = {
+  INFRASTRUCTURE: 'Infrastructure',
+  CLIENT: 'Client',
+  RESSOURCE: 'Ressource',
+  TECHNIQUE: 'Technique',
+  FOURNISSEUR: 'Fournisseur',
+  AUTRE: 'Autre',
+};
+
+export const LIBELLES_STATUT_BLOCAGE: Record<StatutBlocage, string> = {
+  OUVERT: 'Ouvert',
+  RESOLU: 'Résolu',
+};
+
+export const LIBELLES_STATUT_ACTION: Record<StatutAction, string> = {
+  A_FAIRE: 'À faire',
+  EN_COURS: 'En cours',
+  FAITE: 'Faite',
+  ANNULEE: 'Annulée',
 };

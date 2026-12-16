@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { type ActionResume, NouvelleActionSchema } from './actions.js';
+import type { BlocageDetail } from './blocages.js';
 import {
   METEOS,
   PRIORITES,
@@ -10,6 +12,7 @@ import {
   type Priorite,
   type StatutProjet,
 } from './enums.js';
+import type { JalonDetail, RisqueDetail } from './suivi.js';
 
 /** Date sans heure, au format ISO `AAAA-MM-JJ`. */
 export const DateIsoSchema = z.iso.date('Date invalide (format attendu : AAAA-MM-JJ).');
@@ -137,6 +140,14 @@ export function verifierReglesProjet(fiche: FichePourRegles): ViolationRegle[] {
   return violations;
 }
 
+/**
+ * RG-09 : à 100 % avec le statut « En cours », l'interface suggère « Terminé » ou
+ * « En maintenance », sans bloquer.
+ */
+export function suggererFinDeProjet(fiche: { statut: StatutProjet; avancement: number }): boolean {
+  return fiche.statut === 'EN_COURS' && fiche.avancement === 100;
+}
+
 // -----------------------------------------------------------------------------
 // Entrées
 // -----------------------------------------------------------------------------
@@ -160,6 +171,61 @@ export const CreerProjetSchema = z.object({
   budgetConsomme: MontantSchema.optional(),
 });
 export type CreerProjet = z.infer<typeof CreerProjetSchema>;
+
+/** Texte facultatif : une chaîne vide devient `null` (champ effacé). */
+const texteOuNull = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === '' ? null : v))
+    .nullable();
+
+/**
+ * Mise à jour de la fiche par un responsable (F2) ou le coordinateur. Le formulaire
+ * envoie toutes les valeurs (pré-rempli). Valider la fiche met `derniereMiseAJour` à
+ * maintenant. `nouvelleAction` crée l'action demandée par RG-07 dans la même transaction.
+ */
+export const MajFicheSchema = z.object({
+  statut: StatutProjetSchema,
+  meteo: MeteoSchema.nullable(),
+  avancement: z
+    .number({ error: 'Saisissez un nombre entre 0 et 100.' })
+    .int('L’avancement est un nombre entier.')
+    .min(0, 'L’avancement est compris entre 0 et 100.')
+    .max(100, 'L’avancement est compris entre 0 et 100.'),
+  faitMarquant: texteOuNull(1000),
+  dateDebut: DateIsoSchema.nullable(),
+  dateFinPrevue: DateIsoSchema.nullable(),
+  nouvelleAction: NouvelleActionSchema.optional(),
+});
+export type MajFiche = z.infer<typeof MajFicheSchema>;
+
+/** Informations que seul le coordinateur modifie (F1), dont le budget (RG-12). */
+export const ModifierProjetSchema = z
+  .object({
+    nom: z.string().trim().min(1, 'Le nom est obligatoire.').max(200),
+    description: texteOuNull(5000),
+    clientId: z.uuid().nullable(),
+    priorite: PrioriteSchema,
+    chargeEstimeeJH: z.number().min(0).max(100000).nullable(),
+    budgetPrevu: MontantSchema.nullable(),
+    budgetConsomme: MontantSchema.nullable(),
+  })
+  .partial();
+export type ModifierProjet = z.infer<typeof ModifierProjetSchema>;
+
+/** Responsables d'un projet, fixés par le coordinateur (RG-04 : un seul principal). */
+export const ResponsablesProjetSchema = z
+  .object({
+    responsablePrincipalId: z.uuid('Choisissez le responsable principal.'),
+    coResponsableIds: z.array(z.uuid()).max(10).default([]),
+  })
+  .refine((r) => !r.coResponsableIds.includes(r.responsablePrincipalId), {
+    path: ['coResponsableIds'],
+    message: 'Le responsable principal ne peut pas être aussi co-responsable.',
+  });
+export type ResponsablesProjet = z.infer<typeof ResponsablesProjetSchema>;
 
 /** Colonnes de tri de la liste (F1). */
 export const TRIS_PROJETS = [
@@ -237,6 +303,18 @@ export interface ProjetResume {
   budgetConsomme?: number | null;
 }
 
+/** Valeurs du projet à la dernière réunion clôturée, affichées à côté de chaque champ (F2). */
+export interface ValeursDerniereReunion {
+  reunionNumero: number;
+  reunionDate: string;
+  statut: StatutProjet;
+  meteo: Meteo | null;
+  avancement: number;
+  dateDebut: string | null;
+  dateFinPrevue: string | null;
+  faitMarquant: string | null;
+}
+
 export interface ProjetDetail extends ProjetResume {
   description: string | null;
   dateFinReelle: string | null;
@@ -244,20 +322,10 @@ export interface ProjetDetail extends ProjetResume {
   faitMarquant: string | null;
   createdAt: string;
   updatedAt: string;
-  jalons: {
-    id: string;
-    libelle: string;
-    statut: string;
-    dateFinPrevue: string;
-    dateFinReelle: string | null;
-  }[];
-  risquesOuverts: { id: string; libelle: string; niveau: string }[];
-  blocagesOuverts: { id: string; libelle: string; categorie: string; transverse: boolean }[];
-  actionsOuvertes: {
-    id: string;
-    libelle: string;
-    statut: string;
-    echeance: string;
-    responsable: string;
-  }[];
+  jalons: JalonDetail[];
+  /** Ouverts d'abord, puis clos */
+  risques: RisqueDetail[];
+  blocagesOuverts: BlocageDetail[];
+  actionsOuvertes: ActionResume[];
+  derniereReunion: ValeursDerniereReunion | null;
 }

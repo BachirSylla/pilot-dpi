@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche projet et mise à jour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:#F2F4F7}
+a{color:#3647BA}a:hover{color:#2A3896}
+textarea,input,select{font-family:Geist,system-ui,sans-serif}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #F2F4F7; color: #212857; font-family: Geist, 'Segoe UI', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 40px 40px; display: flex; flex-direction: column; gap: 22px">
+
+    <nav aria-label="Fil d'Ariane" style="font-size: 14px; color: #5A6472; display: flex; gap: 8px"><a href="#" style="color: #5A6472; text-decoration: none">Projets</a><span aria-hidden="true">/</span><span style="color: #212857">P001</span></nav>
+
+    <header style="display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px">
+        <span style="font-family: 'Geist Mono', monospace; font-size: 14px; font-weight: 600; padding: 3px 8px; border-radius: 6px; border: 1.5px solid #212857">P001</span>
+        <span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #E6E9EF">En cours</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #FBE3E3; color: #A8242A"><svg width="11" height="11" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0.6 L13.4 7 L7 13.4 L0.6 7 Z" fill="#D2373C"/></svg>Rouge depuis aujourd'hui</span>
+        <span style="font-size: 13px; color: #5A6472">Mis à jour il y a 4 min par Awa DIALLO</span>
+      </div>
+      <h1 style="margin: 0; font-family: 'Familjen Grotesk', Geist, sans-serif; font-weight: 600; font-size: 46px; line-height: 1.04; letter-spacing: -0.025em">SIGNA BANQUE-A</h1>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5A6472">Client</span><span style="font-weight: 500">Banque A</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5A6472">Responsables</span><span style="font-weight: 500">Awa DIALLO · Moussa SARR</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5A6472">Période</span><span style="font-family: 'Geist Mono', monospace; font-size: 14px">1 févr. → 15 avr. 2026</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5A6472">Priorité</span><span style="font-weight: 500">Haute</span></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px; max-width: 760px">
+        <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 600">Avancement</span><span style="font-family: 'Geist Mono', monospace; color: #5A6472">80 → <b style="color: #212857">98 %</b> <span style="color: #3647BA; font-weight: 600">+18</span> depuis la n° 23</span></div>
+        <div style="position: relative; height: 10px; border-radius: 999px; background: #E6E9EF">
+          <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 80%; background: #212857; border-radius: 999px 0 0 999px"></div>
+          <div style="position: absolute; left: 80%; top: 0; bottom: 0; width: 18%; background: #3647BA; border-radius: 0 999px 999px 0"></div>
+          <div style="position: absolute; left: calc(80% - 1px); top: -4px; bottom: -4px; width: 2px; background: #F2F4F7"></div>
+        </div>
+      </div>
+    </header>
+
+    <div role="tablist" aria-label="Sections de la fiche" style="display: flex; gap: 4px; border-bottom: 1px solid #DFE3EA">
+      <button type="button" role="tab" aria-selected="true" style="font-family: inherit; font-size: 15px; font-weight: 600; color: #212857; background: transparent; border: 0; border-bottom: 2.5px solid #3647BA; padding: 10px 14px; min-height: 44px">Vue d'ensemble</button>
+      <button type="button" role="tab" aria-selected="false" style="font-family: inherit; font-size: 15px; color: #5A6472; background: transparent; border: 0; padding: 10px 14px; min-height: 44px">Historique</button>
+      <button type="button" role="tab" aria-selected="false" style="font-family: inherit; font-size: 15px; color: #5A6472; background: transparent; border: 0; padding: 10px 14px; min-height: 44px">Réunions · 9</button>
+    </div>
+
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #5A6472">JALONS</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; position: relative">
+        <div style="display: flex; flex-direction: column; gap: 6px; padding-right: 16px">
+          <div style="display: flex; align-items: center; gap: 0"><span style="width: 16px; height: 16px; border-radius: 50%; background: #212857; flex-shrink: 0"></span><span style="flex: 1; height: 2px; background: #212857"></span></div>
+          <span style="font-weight: 600">Recette client</span><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #5A6472">atteint · 2 déc.</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; padding-right: 16px">
+          <div style="display: flex; align-items: center"><span style="width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; border: 2.5px solid #D2373C; box-sizing: border-box; flex-shrink: 0"></span><span style="flex: 1; height: 2px; background: repeating-linear-gradient(90deg, #9AA3B0 0 6px, transparent 6px 10px)"></span></div>
+          <span style="font-weight: 600">Mise en préproduction</span><span style="font-family: 'Geist Mono', monospace; font-size: 13px; font-weight: 600; color: #A8242A">en retard · prévu 10 déc.</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; align-items: center"><span style="width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; border: 2.5px solid #9AA3B0; box-sizing: border-box; flex-shrink: 0"></span></div>
+          <span style="font-weight: 600">Mise en production</span><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #5A6472">à venir · 15 avr. 2026</span>
+        </div>
+      </div>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+      <section style="background: #FFFFFF; border: 1px solid #DFE3EA; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #5A6472">BLOCAGES OUVERTS</h2>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-weight: 600">Serveur de production non livré</span>
+          <span style="font-size: 13px; color: #5A6472">Infrastructure · transverse · touche aussi P020, P025, P017 · depuis 41 j</span>
+        </div>
+      </section>
+      <section style="background: #FFFFFF; border: 1px solid #DFE3EA; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #5A6472">RISQUES · 2</h2>
+        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+          <span><b style="color: #A8242A">Élevé</b> · Recette à refaire si l'environnement change</span>
+          <span><b>Moyen</b> · Disponibilité de l'équipe client en janvier</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <aside aria-label="Mettre à jour ma fiche" style="flex: 1 1 380px; max-width: 460px; box-sizing: border-box; background: #FFFFFF; border-left: 1px solid #DFE3EA; box-shadow: -12px 0 32px rgba(14, 23, 38, 0.06); padding: 28px 28px 24px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0; font-family: 'Familjen Grotesk', Geist, sans-serif; font-weight: 600; font-size: 24px">Mettre à jour ma fiche</h2>
+        <span style="font-size: 13px; color: #5A6472">Pour la réunion n° 24 · jeudi 10 h</span>
+      </div>
+      <button type="button" aria-label="Fermer" style="width: 44px; height: 44px; border-radius: 10px; border: 0; background: #F2F4F7; display: grid; place-items: center; flex-shrink: 0"><svg width="14" height="14" viewBox="0 0 14 14" stroke="#212857" stroke-width="1.8" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg></button>
+    </div>
+
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Avancement
+      <span style="display: flex; align-items: center; gap: 10px; border: 1.5px solid #3647BA; border-radius: 10px; padding: 0 12px; height: 46px; box-shadow: 0 0 0 4px #E8EAF7"><input type="text" value="98" aria-label="Avancement en pourcentage" style="border: 0; outline: 0; width: 100%; font-family: 'Geist Mono', monospace; font-size: 17px; background: transparent; color: #212857"><span style="font-family: 'Geist Mono', monospace; color: #5A6472">%</span></span>
+      <span style="font-weight: 400; font-size: 12px; color: #5A6472">Réunion n° 23 : <span style="font-family: 'Geist Mono', monospace">80 %</span></span>
+    </label>
+
+    <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Météo
+      <div role="radiogroup" aria-label="Météo" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+        <button type="button" role="radio" aria-checked="false" style="font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border-radius: 10px; border: 1.5px solid #DFE3EA; background: #FFFFFF; font-size: 14px; font-weight: 500; color: #212857"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="#1E8E5A"/></svg>Vert</button>
+        <button type="button" role="radio" aria-checked="false" style="font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border-radius: 10px; border: 1.5px solid #DFE3EA; background: #FFFFFF; font-size: 14px; font-weight: 500; color: #212857"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.2 L13.3 12.6 H0.7 Z" fill="#CC6A12"/></svg>Orange</button>
+        <button type="button" role="radio" aria-checked="true" style="font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border-radius: 10px; border: 2px solid #D2373C; background: #FBE3E3; font-size: 14px; font-weight: 600; color: #A8242A"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0.6 L13.4 7 L7 13.4 L0.6 7 Z" fill="#D2373C"/></svg>Rouge</button>
+      </div>
+      <span style="font-weight: 400; font-size: 12px; color: #5A6472">Réunion n° 23 : Vert</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px; background: #FBE3E3">
+      <span style="font-size: 14px; color: #6E1A1E"><b>Un projet au rouge a besoin d'une action ouverte.</b> Ajoutez-la ici, elle sera rattachée au projet.</span>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #6E1A1E">Action
+        <input type="text" value="Obtenir une date ferme pour le serveur" style="height: 42px; border-radius: 9px; border: 1px solid #E7B3B6; padding: 0 12px; font-size: 14px; color: #212857; background: #FFFFFF; outline: 0">
+      </label>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 13px">
+        <span style="height: 38px; display: flex; align-items: center; padding: 0 10px; border-radius: 9px; background: #FFFFFF; border: 1px solid #E7B3B6">Lamine DIOP</span>
+        <span style="height: 38px; display: flex; align-items: center; padding: 0 10px; border-radius: 9px; background: #FFFFFF; border: 1px solid #E7B3B6; font-family: 'Geist Mono', monospace">mar. 23 déc.</span>
+      </div>
+    </div>
+
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Fait marquant
+      <textarea rows="3" style="resize: none; border-radius: 10px; border: 1.5px solid #C9CFD9; padding: 10px 12px; font-size: 14px; line-height: 1.5; color: #212857; outline: 0">Recette validée le 2 déc. La mise en production attend le serveur promis pour fin novembre.</textarea>
+    </label>
+
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Fin prévue
+      <span style="display: flex; align-items: center; justify-content: space-between; height: 44px; border-radius: 10px; border: 1.5px solid #C9CFD9; padding: 0 12px; font-family: 'Geist Mono', monospace; font-size: 15px; font-weight: 400">15 avr. 2026<span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #FBEEDD; color: #95520F">+31 j</span></span>
+    </label>
+
+    <div style="display: flex; gap: 10px; margin-top: auto; padding-top: 6px">
+      <button type="button" style="flex: 1; font-family: inherit; font-size: 15px; font-weight: 600; color: #212857; background: #FFFFFF; border: 1.5px solid #C9CFD9; border-radius: 10px; height: 48px">Rien de nouveau</button>
+      <button type="button" style="flex: 1.4; font-family: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #3647BA; border: 0; border-radius: 10px; height: 48px">Valider ma fiche</button>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

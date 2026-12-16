@@ -66,6 +66,14 @@ export const STATUTS_NOTIFICATION = ['EN_ATTENTE', 'ENVOYEE', 'ECHEC'] as const;
 export const OPERATIONS_HISTORIQUE = ['CREATION', 'MODIFICATION', 'SUPPRESSION'] as const;
 
 /** Toutes les énumérations, indexées par leur nom Prisma (sert au test d'égalité). */
+export type StatutJalon = (typeof STATUTS_JALON)[number];
+export type NiveauRisque = (typeof NIVEAUX_RISQUE)[number];
+export type StatutRisque = (typeof STATUTS_RISQUE)[number];
+export type CategorieBlocage = (typeof CATEGORIES_BLOCAGE)[number];
+export type StatutBlocage = (typeof STATUTS_BLOCAGE)[number];
+export type StatutAction = (typeof STATUTS_ACTION)[number];
+export type OperationHistorique = (typeof OPERATIONS_HISTORIQUE)[number];
+
 export const ENUMERATIONS = {
   Role: ROLES,
   StatutProjet: STATUTS_PROJET,
