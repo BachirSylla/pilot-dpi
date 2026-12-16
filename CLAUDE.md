@@ -21,8 +21,8 @@ Porteur du projet : Bachir Sylla (développeur, DPI). Langue du projet : **fran�
 | `docs/01-fonctionnalites.md` | Les 10 fonctionnalités, user stories et critères d'acceptation |
 | `docs/02-ecrans-et-parcours.md` | Les 9 écrans, leur contenu, le parcours d'une réunion |
 | `docs/03-modele-de-donnees.md` | Explication des 20 tables, delta, historique |
-| `docs/modele/schema.prisma` | **Schéma de référence** (Prisma 7, validé) |
-| `docs/modele/contraintes_et_historique.sql` | CHECK, trigger d'historique, clôture de réunion, vue delta (testé sur PostgreSQL 16) |
+| `apps/api/prisma/schema.prisma` | **Schéma de référence** (Prisma 7, validé) |
+| `apps/api/prisma/migrations/*_contraintes_et_historique/` | CHECK, trigger d'historique, clôture de réunion, vue delta (testé sur PostgreSQL 16) |
 | `docs/04-regles-metier.md` | Règles de cohérence, droits par rôle, calcul des alertes, import Excel |
 | `docs/05-architecture.md` | Architecture modulaire, structure du dépôt, conventions d'API |
 | `docs/06-design-ux.md` | Principes UX et règles de design (le design visuel arrive dans une étape dédiée) |
@@ -37,7 +37,7 @@ Porteur du projet : Bachir Sylla (développeur, DPI). Langue du projet : **fran�
 
 - **Hébergement** : auto-hébergé sous **Docker Compose** sur une VM interne ODS (postgres, api, web/nginx)
 - **Backend** : **NestJS** + **PostgreSQL**
-- **Accès aux données** : **Prisma** (schéma de référence `docs/modele/schema.prisma`)
+- **Accès aux données** : **Prisma** (schéma de référence `apps/api/prisma/schema.prisma`)
 - **Historique** : tenu par un **trigger PostgreSQL**, jamais par l'application
 - **Frontend** : **SPA React** (pas de rendu côté serveur)
 - **Monorepo** : `apps/api`, `apps/web`, `packages/contrats`, avec des **contrats partagés** (types, énumérations, validations) entre front et back
@@ -61,7 +61,7 @@ Choix en vigueur (détail et raisons dans `docs/09-decisions.md`) : pnpm 11 · N
 1. **Le métier en français, la technique en anglais.** Modèles, champs, services, routes, composants métier : en français sans accents (`Projet`, `cloturerReunion`, `/api/v1/projets`, `FicheProjet.tsx`). Mots techniques du framework inchangés (`Controller`, `Module`, `useQuery`, `dto`).
 2. **Une seule source de vérité par sujet.** Schéma de base → `apps/api/prisma/schema.prisma`. Contrats d'API, énumérations, validations → `packages/contrats`. Jamais de type dupliqué à la main entre front et back.
 3. **Modules indépendants.** Chaque domaine est un module Nest et un dossier `features/` côté web. Un module ne modifie jamais les tables d'un autre : il passe par son service public ou émet un événement (voir `docs/05-architecture.md`).
-4. **La base garde les règles.** Les contraintes de `contraintes_et_historique.sql` ne sont ni retirées ni contournées. L'application ne remplit **jamais** la table `historique` elle-même : c'est le trigger.
+4. **La base garde les règles.** Les contraintes de la migration `contraintes_et_historique` ne sont ni retirées ni contournées. L'application ne remplit **jamais** la table `historique` elle-même : c'est le trigger.
 5. **Toute écriture métier passe par `executerEnTantQue(utilisateurId, tx => …)`** qui ouvre une transaction et positionne `app.utilisateur_id` pour le trigger d'historique.
 6. **Jamais de couleur, taille ou police en dur dans les composants.** Tout passe par les tokens CSS du design system (`apps/web/src/design/tokens.css`). Le design visuel sera appliqué plus tard en remplaçant les tokens.
 7. **Rien hors périmètre** (voir plus bas), même si c'est « rapide à ajouter ».
@@ -90,14 +90,18 @@ pnpm lint:fix                                    # corrige ce qui peut l'être
 pnpm typecheck                                   # tsc --noEmit sur chaque paquet
 pnpm --filter api test                           # tests d'un seul paquet (api, web, @pilot-dpi/contrats)
 
-# À partir de l'étape 1
-pnpm --filter api prisma:migrate                 # migrations
-pnpm --filter api seed                           # données fictives de développement
+pnpm --filter api prisma:migrate                 # migrations (base de développement)
+pnpm --filter api seed                           # données fictives complètes (27 projets, 3 réunions, historique)
+pnpm --filter api seed:sans-projets              # utilisateurs et clients seulement, pour essayer l'import
+pnpm --filter api test:unitaires                 # tests de l'API sans base
 docker compose up -d                             # stack complète, comme en production (étape 6)
 ```
 
 Un hook Husky lance lint-staged (ESLint + Prettier sur les fichiers modifiés) à chaque commit.
 `packages/contrats` est compilé dans `dist/` : `pnpm dev`, `pnpm test` et `pnpm build` le font d'abord.
+Les tests d'intégration de l'API utilisent la base `pilot_dpi_test`, créée et migrée automatiquement (PostgreSQL de développement lancé).
+Comptes du seed (fictifs) : `mariama.diouf@pilot-dpi.test` (coordinatrice), `awa.diallo@pilot-dpi.test` (responsable)… mot de passe `Pilot-Dpi-2026`.
+`SERVIR_WEB=true` fait servir le build du web par l'API (test Render uniquement).
 
 ## Conventions de code
 
@@ -112,8 +116,8 @@ Un hook Husky lance lint-staged (ESLint + Prettier sur les fichiers modifiés) �
 
 - [x] Cadrage, décisions, modèle de données (validé par le moteur Prisma, SQL testé sur PostgreSQL 16)
 - [x] Étape 0 — Préparation du dépôt
-- [ ] Étape 1 — Socle  ← **prochaine étape**
-- [ ] Étape 2 — Mise à jour & historique
+- [x] Étape 1 — Socle (branche `etape-1-socle`, en attente de validation)
+- [ ] Étape 2 — Mise à jour & historique  ← **prochaine étape**
 - [ ] Étape 3 — Réunions
 - [ ] Étape 4 — Compte rendu & notifications
 - [ ] Étape 5 — Tableau de bord & alertes

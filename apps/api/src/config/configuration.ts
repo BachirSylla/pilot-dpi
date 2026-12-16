@@ -1,0 +1,64 @@
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+
+/** Racine du dépôt (apps/api/src/config → ../../../..) */
+export const RACINE_DEPOT = resolve(fileURLToPath(import.meta.url), '../../../../..');
+
+const booleen = z
+  .enum(['true', 'false', '1', '0', ''])
+  .default('false')
+  .transform((v) => v === 'true' || v === '1');
+
+const vide = (v: unknown) => (v === '' ? undefined : v);
+
+/** Variables d'environnement, validées au démarrage : l'API refuse de démarrer sinon. */
+export const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  DATABASE_URL: z.url('DATABASE_URL doit être une URL PostgreSQL'),
+  PORT: z.coerce.number().int().positive().default(3000),
+  URL_WEB: z.url().default('http://localhost:5173'),
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET doit contenir au moins 32 caractères'),
+  JWT_DUREE: z
+    .string()
+    .regex(/^\d+[smhd]$/, 'JWT_DUREE : un nombre suivi de s, m, h ou d (ex. 8h)')
+    .default('8h'),
+  FUSEAU_HORAIRE: z.string().default('Africa/Dakar'),
+  SWAGGER_ACTIF: booleen,
+  SMTP_HOTE: z.preprocess(vide, z.string().optional()),
+  SMTP_PORT: z.preprocess(vide, z.coerce.number().int().positive().optional()),
+  EMAIL_EXPEDITEUR: z.preprocess(vide, z.string().optional()),
+  STOCKAGE_DOSSIER: z.string().default('./donnees/fichiers'),
+  ADMIN_EMAIL: z.preprocess(vide, z.email().optional()),
+  ADMIN_MOT_DE_PASSE_TEMPORAIRE: z.preprocess(vide, z.string().min(10).optional()),
+  /** Environnement de test (Render) : l'API sert aussi le build du web (D30) */
+  SERVIR_WEB: booleen,
+  // Chemin relatif à la racine du dépôt (ou absolu)
+  DOSSIER_WEB: z
+    .string()
+    .default('apps/web/dist')
+    .transform((chemin) => resolve(RACINE_DEPOT, chemin)),
+});
+
+export type Configuration = z.infer<typeof EnvSchema>;
+
+/** Jeton d'injection de la configuration validée. */
+export const CONFIGURATION = Symbol('CONFIGURATION');
+
+export function lireConfiguration(env: NodeJS.ProcessEnv = process.env): Configuration {
+  const resultat = EnvSchema.safeParse(env);
+  if (!resultat.success) {
+    const erreurs = resultat.error.issues
+      .map((i) => `  - ${i.path.join('.')} : ${i.message}`)
+      .join('\n');
+    throw new Error(`Configuration invalide :\n${erreurs}`);
+  }
+  return resultat.data;
+}
+
+/** Durée « 8h » → millisecondes (durée du cookie de session). */
+export function dureeEnMs(duree: string): number {
+  const valeur = Number(duree.slice(0, -1));
+  const unite = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 }[duree.slice(-1)] ?? 0;
+  return valeur * unite;
+}

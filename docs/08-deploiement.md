@@ -15,7 +15,7 @@
 ### Environnement de test sur Render (à mettre en place à l'étape 6)
 
 - **Web Service** Node : build `pnpm install && pnpm build`, démarrage `prisma migrate deploy` puis `node apps/api/dist/main.js`.
-- En test seulement, l'API sert `apps/web/dist` (par exemple avec `@nestjs/serve-static`, activé par une variable comme `SERVIR_WEB=true`) ; toutes les routes hors `/api` renvoient `index.html`. En production, cette option reste désactivée.
+- En test seulement, l'API sert `apps/web/dist` quand `SERVIR_WEB=true` (dossier modifiable par `DOSSIER_WEB`) ; toutes les routes `GET` hors `/api` renvoient `index.html`. Prêt depuis l'étape 1 (D41). En production, cette option reste désactivée.
 - **PostgreSQL Render** : `DATABASE_URL` fournie par Render. Le script `contraintes_et_historique.sql` s'applique par les migrations, comme ailleurs.
 - `VITE_URL_API=/api/v1` (même origine), `URL_WEB` = URL du service Render.
 - E-mails : pas d'envoi réel vers l'extérieur ; SMTP de test ou envoi désactivé.
@@ -51,6 +51,10 @@ STOCKAGE_DOSSIER=/donnees/fichiers
 # Premier coordinateur, créé au premier démarrage s'il n'existe aucun utilisateur
 ADMIN_EMAIL=
 ADMIN_MOT_DE_PASSE_TEMPORAIRE=
+
+# L'API sert aussi le build du web (environnement de test Render uniquement)
+SERVIR_WEB=false
+DOSSIER_WEB=apps/web/dist
 
 # Web (Vite)
 VITE_URL_API=http://localhost:3000/api/v1

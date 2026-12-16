@@ -12,7 +12,7 @@
 //  - Montants en FCFA, sans décimales
 //  - Ce que Prisma ne sait pas exprimer (contraintes CHECK, trigger
 //    d'historique, fonction de clôture, vue delta) est dans
-//    prisma/sql/contraintes_et_historique.sql
+//    la migration prisma/migrations/*_contraintes_et_historique
 // =============================================================================
 
 generator client {

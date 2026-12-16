@@ -4,12 +4,13 @@
 
 | Fichier | Rôle | État |
 |---|---|---|
-| `docs/modele/schema.prisma` | 20 tables, 20 énumérations, 30 relations | Validé par le moteur Prisma 7.10 |
-| `docs/modele/contraintes_et_historique.sql` | Ce que Prisma ne sait pas exprimer : CHECK, trigger d'historique, fonction `cloturer_reunion()`, vue `v_delta_projets`, paramètres par défaut | Appliqué et testé sur PostgreSQL 16 |
-| `docs/modele/prisma.config.ts` | Configuration Prisma 7 (l'URL de la base vient de `DATABASE_URL`) | — |
+| `apps/api/prisma/schema.prisma` | 20 tables, 20 énumérations, 30 relations | Validé par le moteur Prisma 7.10 |
+| `apps/api/prisma/migrations/*_init` | Migration générée par Prisma depuis le schéma (dont les 2 index uniques partiels) | Appliquée |
+| `apps/api/prisma/migrations/*_contraintes_et_historique` | Ce que Prisma ne sait pas exprimer : CHECK, trigger d'historique, fonction `cloturer_reunion()`, vue `v_delta_projets`, paramètres par défaut | Appliqué et testé sur PostgreSQL 16 |
+| `apps/api/prisma.config.ts` | Configuration Prisma 7 (l'URL de la base vient de `DATABASE_URL` du `.env` racine) | — |
 | `docs/annexes/modele-de-donnees.html` | Diagramme de classes et dictionnaire, à ouvrir dans un navigateur | Généré depuis le schéma |
 
-**À l'étape 1**, ces trois fichiers sont déplacés vers `apps/api/prisma/` et `apps/api/`. À partir de là, `apps/api/prisma/schema.prisma` est la **seule** source de vérité. Toute modification du modèle passe par une migration Prisma et met à jour ce document.
+**Depuis l'étape 1**, ces fichiers ont quitté `docs/modele/` (D31) : `apps/api/prisma/schema.prisma` est la **seule** source de vérité. Toute modification du modèle passe par une migration Prisma et met à jour ce document.
 
 ## Mise en place des migrations
 

@@ -4,7 +4,7 @@ Plateforme interne d'ODS pour piloter les projets du DPI et tenir les réunions 
 
 ## Où en est le projet
 
-Étape 0 (préparation du dépôt) terminée. Prochaine étape : le socle (voir `docs/07-feuille-de-route.md`).
+Étape 1 (socle : authentification, projets, import Excel) terminée sur la branche `etape-1-socle`. Prochaine étape : mise à jour & historique (voir `docs/07-feuille-de-route.md`).
 Pour démarrer en local, voir la section « Commandes » de `CLAUDE.md`.
 
 ## Lire les spécifications

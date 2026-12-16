@@ -5,3 +5,6 @@ packages:
 # Paquets autorisés à exécuter un script d'installation
 allowBuilds:
   esbuild: true
+  # Télécharge le moteur de migration de Prisma
+  '@prisma/engines': true
+  prisma: true

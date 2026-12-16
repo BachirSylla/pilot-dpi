@@ -1,0 +1,51 @@
+import { lazy } from 'react';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
+import { RouteProtegee } from '../features/auth/RouteProtegee.tsx';
+import { Layout } from './Layout.tsx';
+
+// Chaque page est chargée à la demande, pour un premier chargement léger
+const Connexion = lazy(() => import('../features/auth/pages/Connexion.tsx'));
+const ChangerMotDePasse = lazy(() => import('../features/auth/pages/ChangerMotDePasse.tsx'));
+const Accueil = lazy(() => import('../features/accueil/pages/Accueil.tsx'));
+const ListeProjets = lazy(() => import('../features/projets/pages/ListeProjets.tsx'));
+const FicheProjet = lazy(() => import('../features/projets/pages/FicheProjet.tsx'));
+const ImportProjets = lazy(() => import('../features/import-export/pages/ImportProjets.tsx'));
+const AVenir = lazy(() => import('../features/accueil/pages/AVenir.tsx'));
+
+export const routes: RouteObject[] = [
+  { path: '/connexion', element: <Connexion /> },
+  {
+    path: '/changer-mot-de-passe',
+    element: (
+      <RouteProtegee>
+        <ChangerMotDePasse />
+      </RouteProtegee>
+    ),
+  },
+  {
+    element: (
+      <RouteProtegee>
+        <Layout />
+      </RouteProtegee>
+    ),
+    children: [
+      { index: true, element: <Accueil /> },
+      { path: 'projets', element: <ListeProjets /> },
+      { path: 'projets/:code', element: <FicheProjet /> },
+      { path: 'reunions', element: <AVenir titre="Réunions" etape="3" /> },
+      { path: 'mes-actions', element: <AVenir titre="Mes actions" etape="3" /> },
+      { path: 'mot-de-passe', element: <ChangerMotDePasse /> },
+      {
+        path: 'administration',
+        element: (
+          <RouteProtegee roles={['COORDINATEUR']}>
+            <ImportProjets />
+          </RouteProtegee>
+        ),
+      },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+];
+
+export const creerRouteur = () => createBrowserRouter(routes);

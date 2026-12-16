@@ -1,0 +1,263 @@
+import { z } from 'zod';
+import {
+  METEOS,
+  PRIORITES,
+  STATUTS_PROJET,
+  MeteoSchema,
+  PrioriteSchema,
+  StatutProjetSchema,
+  type Meteo,
+  type Priorite,
+  type StatutProjet,
+} from './enums.js';
+
+/** Date sans heure, au format ISO `AAAA-MM-JJ`. */
+export const DateIsoSchema = z.iso.date('Date invalide (format attendu : AAAA-MM-JJ).');
+
+/** Montant en FCFA : entier positif. */
+export const MontantSchema = z.number().int('Montant en FCFA, sans décimales.').min(0);
+
+// -----------------------------------------------------------------------------
+// Anomalies d'une fiche, calculées à partir de son état (« fiches à compléter »)
+// -----------------------------------------------------------------------------
+
+export const CODES_ANOMALIE_FICHE = [
+  'RESPONSABLE_A_DESIGNER',
+  'DATES_A_RENSEIGNER',
+  'CLIENT_A_RENSEIGNER',
+  'METEO_A_RENSEIGNER',
+  'TERMINE_OU_MAINTENANCE_A_VERIFIER',
+] as const;
+export type CodeAnomalieFiche = (typeof CODES_ANOMALIE_FICHE)[number];
+
+export const LIBELLES_ANOMALIE_FICHE: Record<CodeAnomalieFiche, string> = {
+  RESPONSABLE_A_DESIGNER: 'Responsable à désigner',
+  DATES_A_RENSEIGNER: 'Dates à renseigner',
+  CLIENT_A_RENSEIGNER: 'Client à renseigner',
+  METEO_A_RENSEIGNER: 'Météo à renseigner',
+  TERMINE_OU_MAINTENANCE_A_VERIFIER: 'À vérifier : terminé ou en maintenance ?',
+};
+
+/** Statuts pour lesquels la météo est obligatoire (RG-06). */
+export const STATUTS_AVEC_METEO: readonly StatutProjet[] = ['EN_COURS', 'EN_MAINTENANCE'];
+
+export interface EtatFiche {
+  statut: StatutProjet;
+  meteo: Meteo | null;
+  avancement: number;
+  dateDebut: string | null;
+  dateFinPrevue: string | null;
+  clientId: string | null;
+  aUnResponsablePrincipal: boolean;
+}
+
+/** Ce qu'il reste à compléter sur une fiche (après un import, par exemple). */
+export function anomaliesFiche(fiche: EtatFiche): CodeAnomalieFiche[] {
+  const anomalies: CodeAnomalieFiche[] = [];
+  if (!fiche.aUnResponsablePrincipal) anomalies.push('RESPONSABLE_A_DESIGNER');
+  if (!fiche.dateDebut || !fiche.dateFinPrevue) anomalies.push('DATES_A_RENSEIGNER');
+  if (!fiche.clientId) anomalies.push('CLIENT_A_RENSEIGNER');
+  if (STATUTS_AVEC_METEO.includes(fiche.statut) && !fiche.meteo) {
+    anomalies.push('METEO_A_RENSEIGNER');
+  }
+  if (fiche.avancement === 100 && fiche.statut === 'EN_COURS') {
+    anomalies.push('TERMINE_OU_MAINTENANCE_A_VERIFIER');
+  }
+  return anomalies;
+}
+
+// -----------------------------------------------------------------------------
+// Règles de cohérence (RG-01 à RG-07), partagées : l'API les applique,
+// le web les affiche à la saisie
+// -----------------------------------------------------------------------------
+
+export interface ViolationRegle {
+  regle: string;
+  champ: string;
+  message: string;
+}
+
+export interface FichePourRegles {
+  statut: StatutProjet;
+  meteo: Meteo | null;
+  avancement: number;
+  dateDebut: string | null;
+  dateFinPrevue: string | null;
+  faitMarquant: string | null;
+  /** Nombre d'actions ouvertes liées au projet (RG-07) */
+  nbActionsOuvertes: number;
+}
+
+export function verifierReglesProjet(fiche: FichePourRegles): ViolationRegle[] {
+  const violations: ViolationRegle[] = [];
+  if (!Number.isInteger(fiche.avancement) || fiche.avancement < 0 || fiche.avancement > 100) {
+    violations.push({
+      regle: 'RG-02',
+      champ: 'avancement',
+      message: "L'avancement doit être un nombre entier entre 0 et 100.",
+    });
+  }
+  if (fiche.statut === 'TERMINE' && fiche.avancement !== 100) {
+    violations.push({
+      regle: 'RG-01',
+      champ: 'avancement',
+      message: 'Un projet terminé doit être à 100 % d’avancement.',
+    });
+  }
+  if (fiche.dateDebut && fiche.dateFinPrevue && fiche.dateFinPrevue < fiche.dateDebut) {
+    violations.push({
+      regle: 'RG-03',
+      champ: 'dateFinPrevue',
+      message: 'La date de fin prévue ne peut pas être antérieure à la date de début.',
+    });
+  }
+  if (STATUTS_AVEC_METEO.includes(fiche.statut) && !fiche.meteo) {
+    violations.push({
+      regle: 'RG-06',
+      champ: 'meteo',
+      message: 'La météo est obligatoire pour un projet en cours ou en maintenance.',
+    });
+  }
+  if (fiche.meteo === 'ORANGE' || fiche.meteo === 'ROUGE') {
+    if (!fiche.faitMarquant?.trim()) {
+      violations.push({
+        regle: 'RG-07',
+        champ: 'faitMarquant',
+        message: 'Un projet à l’orange ou au rouge doit avoir un fait marquant.',
+      });
+    }
+    if (fiche.nbActionsOuvertes === 0) {
+      violations.push({
+        regle: 'RG-07',
+        champ: 'meteo',
+        message: 'Un projet à l’orange ou au rouge doit avoir au moins une action ouverte.',
+      });
+    }
+  }
+  return violations;
+}
+
+// -----------------------------------------------------------------------------
+// Entrées
+// -----------------------------------------------------------------------------
+
+/** Création d'un projet par le coordinateur (RG-05 : champs obligatoires). */
+export const CreerProjetSchema = z.object({
+  nom: z.string().trim().min(1, 'Le nom est obligatoire.').max(200),
+  description: z.string().trim().max(5000).optional(),
+  clientId: z.uuid().optional(),
+  statut: StatutProjetSchema.default('NON_DEMARRE'),
+  meteo: MeteoSchema.optional(),
+  priorite: PrioriteSchema.default('MOYENNE'),
+  avancement: z.number().int().min(0).max(100).default(0),
+  dateDebut: DateIsoSchema,
+  dateFinPrevue: DateIsoSchema,
+  responsablePrincipalId: z.uuid('Le responsable principal est obligatoire.'),
+  coResponsableIds: z.array(z.uuid()).max(10).default([]),
+  faitMarquant: z.string().trim().max(1000).optional(),
+  chargeEstimeeJH: z.number().min(0).max(100000).optional(),
+  budgetPrevu: MontantSchema.optional(),
+  budgetConsomme: MontantSchema.optional(),
+});
+export type CreerProjet = z.infer<typeof CreerProjetSchema>;
+
+/** Colonnes de tri de la liste (F1). */
+export const TRIS_PROJETS = [
+  'code',
+  'nom',
+  'avancement',
+  'dateFinPrevue',
+  'meteo',
+  'derniereMiseAJour',
+] as const;
+export type TriProjets = (typeof TRIS_PROJETS)[number];
+
+/** Une valeur ou plusieurs séparées par des virgules : `?statut=EN_COURS,SUSPENDU`. */
+function listeDe<const T extends readonly [string, ...string[]]>(valeurs: T) {
+  return z
+    .string()
+    .transform((v) => v.split(',').filter(Boolean))
+    .pipe(z.array(z.enum(valeurs)))
+    .optional();
+}
+
+export const FiltresProjetsSchema = z.object({
+  recherche: z.string().trim().max(100).optional(),
+  statut: listeDe(STATUTS_PROJET),
+  meteo: listeDe(METEOS),
+  priorite: listeDe(PRIORITES),
+  clientId: z.uuid().optional(),
+  responsableId: z.uuid().optional(),
+  /** Seulement les fiches qui ont des anomalies */
+  aCompleter: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  tri: z
+    .string()
+    .regex(/^[a-zA-Z]+:(asc|desc)$/)
+    .refine((v) => (TRIS_PROJETS as readonly string[]).includes(v.split(':')[0] ?? ''), {
+      message: 'Tri inconnu.',
+    })
+    .default('code:asc'),
+  page: z.coerce.number().int().min(1).default(1),
+  taille: z.coerce.number().int().min(1).max(200).default(50),
+});
+export type FiltresProjets = z.infer<typeof FiltresProjetsSchema>;
+
+// -----------------------------------------------------------------------------
+// Sorties
+// -----------------------------------------------------------------------------
+
+export interface ResponsableProjet {
+  id: string;
+  prenom: string;
+  nom: string;
+  principal: boolean;
+}
+
+export interface ProjetResume {
+  id: string;
+  code: string;
+  nom: string;
+  client: { id: string; nom: string; sigle: string | null } | null;
+  statut: StatutProjet;
+  meteo: Meteo | null;
+  priorite: Priorite;
+  avancement: number;
+  dateDebut: string | null;
+  dateFinPrevue: string | null;
+  derniereMiseAJour: string | null;
+  responsables: ResponsableProjet[];
+  /** Fiche validée depuis la dernière réunion clôturée */
+  ficheAJour: boolean;
+  anomalies: CodeAnomalieFiche[];
+  /** Présents uniquement pour le coordinateur (RG-12) */
+  budgetPrevu?: number | null;
+  budgetConsomme?: number | null;
+}
+
+export interface ProjetDetail extends ProjetResume {
+  description: string | null;
+  dateFinReelle: string | null;
+  chargeEstimeeJH: number | null;
+  faitMarquant: string | null;
+  createdAt: string;
+  updatedAt: string;
+  jalons: {
+    id: string;
+    libelle: string;
+    statut: string;
+    dateFinPrevue: string;
+    dateFinReelle: string | null;
+  }[];
+  risquesOuverts: { id: string; libelle: string; niveau: string }[];
+  blocagesOuverts: { id: string; libelle: string; categorie: string; transverse: boolean }[];
+  actionsOuvertes: {
+    id: string;
+    libelle: string;
+    statut: string;
+    echeance: string;
+    responsable: string;
+  }[];
+}
