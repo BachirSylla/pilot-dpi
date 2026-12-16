@@ -184,6 +184,15 @@ export class ReunionsService {
         },
       }),
     );
+    const dateChangee =
+      donnees.date !== undefined && new Date(donnees.date).getTime() !== reunion.date.getTime();
+    if (dateChangee && !donnees.annulee && reunion.statut === 'PLANIFIEE') {
+      this.evenements.emit(EVENEMENT_REUNION_PLANIFIEE, {
+        reunionId: reunion.id,
+        numero,
+        reprogrammee: true,
+      } satisfies ReunionPlanifiee);
+    }
     return this.detail(numero);
   }
 

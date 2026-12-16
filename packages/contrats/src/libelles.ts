@@ -7,10 +7,13 @@ import type {
   Role,
   StatutAction,
   StatutBlocage,
+  StatutCompteRendu,
   StatutJalon,
   StatutProjet,
   StatutReunion,
+  StatutNotification,
   StatutRisque,
+  TypeNotification,
 } from './enums.js';
 
 /** Libellés d'interface : les mêmes à l'écran, dans le PDF et dans les e-mails. */
@@ -91,4 +94,24 @@ export const LIBELLES_PRESENCE: Record<Presence, string> = {
   PRESENT: 'Présent',
   ABSENT: 'Absent',
   EXCUSE: 'Excusé',
+};
+
+export const LIBELLES_STATUT_COMPTE_RENDU: Record<StatutCompteRendu, string> = {
+  BROUILLON: 'Brouillon',
+  DIFFUSE: 'Diffusé',
+  VALIDE: 'Validé',
+};
+
+export const LIBELLES_TYPE_NOTIFICATION: Record<TypeNotification, string> = {
+  INVITATION_REUNION: 'Invitation à une réunion',
+  RAPPEL_MISE_A_JOUR: 'Rappel de mise à jour',
+  RELANCE_ACTION: 'Relance d’actions',
+  ALERTE: 'Alertes',
+  COMPTE_RENDU: 'Compte rendu',
+};
+
+export const LIBELLES_STATUT_NOTIFICATION: Record<StatutNotification, string> = {
+  EN_ATTENTE: 'En attente',
+  ENVOYEE: 'Envoyée',
+  ECHEC: 'Échec',
 };

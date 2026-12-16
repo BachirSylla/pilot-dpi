@@ -8,3 +8,5 @@ allowBuilds:
   # Télécharge le moteur de migration de Prisma
   '@prisma/engines': true
   prisma: true
+  # Télécharge Chrome pour Puppeteer (PDF des comptes rendus, D23)
+  puppeteer: true
