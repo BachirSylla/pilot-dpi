@@ -18,6 +18,7 @@ Neuf écrans. Les maquettes visuelles seront produites à l'étape « Design » 
 | `/reunions/:numero/seance` | Écran de réunion | C pour saisir, tous pour suivre en lecture |
 | `/reunions/:numero/compte-rendu` | Compte rendu | Tous (modification : C) |
 | `/mes-actions` | Mes actions | Tous |
+| `/alertes` | Alertes actives, critiques, ignorées, résolues (« Ignorer » : C) | Tous |
 | `/administration` | Utilisateurs, clients, paramètres, import | C |
 
 ---
@@ -32,6 +33,7 @@ E-mail et mot de passe. Si c'est la première connexion, l'écran enchaîne sur 
 - **Charge par personne** : barres horizontales (projets et actions par responsable).
 - **Tendance** : avancement moyen et météo sur les 6 dernières réunions.
 - Pour un R : un bloc « Mes projets » et « Mes actions » en tête.
+- Chaque chiffre ouvre sa liste filtrée : projets actifs, projets d'une météo, alertes (`/alertes`), actions en retard, projets d'une personne. Le bandeau propose au coordinateur « Relancer les retardataires » (D78, D79).
 
 ## 3. Liste des projets
 - Tableau dense et lisible : code, nom, client, responsable(s), statut, météo, avancement (barre), date de fin prévue, dernière mise à jour (« il y a 3 j »), indicateur « fiche à jour pour la prochaine réunion ».

@@ -28,13 +28,18 @@ export class TachesNotifications {
     }
   }
 
-  /** Rappels de mise à jour et relances d'actions, chaque jour à 8 h. */
+  /** Rappels de mise à jour, relances d'actions et récapitulatif des alertes, à 8 h. */
   @Cron('0 8 * * *', { name: 'rappels-et-relances', timeZone: 'Africa/Dakar' })
   async quotidien(): Promise<void> {
-    const aujourdhui = dateDuJour(this.horloge.maintenant());
+    const maintenant = this.horloge.maintenant();
+    const aujourdhui = dateDuJour(maintenant);
     for (const [nom, tache] of [
       ['Rappels de mise à jour', () => this.planification.planifierRappels(aujourdhui)],
       ['Relances d’actions', () => this.planification.planifierRelances(aujourdhui)],
+      [
+        'Récapitulatif des alertes critiques',
+        () => this.planification.planifierRecapAlertes(aujourdhui, maintenant),
+      ],
     ] as const) {
       try {
         const n = await tache();

@@ -1,9 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { STATUTS_ACTION_OUVERTE } from '@pilot-dpi/contrats';
+import { conflit } from '../../commun/erreurs/erreurs.js';
 import { dateDuJour } from '../../commun/temps/horloge.js';
 import { CONFIGURATION, type Configuration } from '../../config/configuration.js';
 import { ActionsService } from '../actions/actions.service.js';
+import { AlertesService } from '../alertes/alertes.service.js';
 import { ParametresService } from '../parametres/parametres.service.js';
 import { ProjetsService } from '../projets/projets.service.js';
 import {
@@ -12,7 +14,13 @@ import {
 } from '../reunions/reunions.evenements.js';
 import { ReunionsService } from '../reunions/reunions.service.js';
 import { UtilisateursService } from '../utilisateurs/utilisateurs.service.js';
-import { gabaritInvitation, gabaritRappel, gabaritRelance, type MotifRelance } from './gabarits.js';
+import {
+  gabaritAlertes,
+  gabaritInvitation,
+  gabaritRappel,
+  gabaritRelance,
+  type MotifRelance,
+} from './gabarits.js';
 import { NotificationsService, type NouvelleNotification } from './notifications.service.js';
 
 /** `AAAA-MM-JJ` décalé de n jours. */
@@ -58,6 +66,7 @@ export class PlanificationNotificationsService {
     private readonly actions: ActionsService,
     private readonly utilisateurs: UtilisateursService,
     private readonly parametres: ParametresService,
+    private readonly alertes: AlertesService,
   ) {}
 
   private lien(chemin: string): string {
@@ -126,6 +135,39 @@ export class PlanificationNotificationsService {
     return total;
   }
 
+  /**
+   * « Relancer les retardataires » (tableau de bord, coordinateur) : le même rappel, tout
+   * de suite, aux responsables dont une fiche n'est pas à jour. Une fois par jour au plus.
+   */
+  async relancerRetardataires(numero: number, aujourdhui: string): Promise<number> {
+    const reunion = await this.reunions.detail(numero);
+    if (reunion.statut !== 'PLANIFIEE') {
+      throw conflit(`La réunion n° ${numero} n’est plus à venir.`);
+    }
+    const entiteId = `${reunion.id}:${aujourdhui}`;
+    const dejaPrevenus = await this.notifications.dejaPrevenus(
+      'RAPPEL_MISE_A_JOUR',
+      'relance-fiches',
+      entiteId,
+    );
+    const lignes: NouvelleNotification[] = (await this.projets.fichesParResponsable())
+      .filter((r) => r.projets.some((p) => !p.ficheAJour))
+      .filter((r) => !dejaPrevenus.has(r.utilisateur.id))
+      .map((r) => ({
+        destinataireId: r.utilisateur.id,
+        type: 'RAPPEL_MISE_A_JOUR',
+        entiteType: 'relance-fiches',
+        entiteId,
+        ...gabaritRappel({
+          prenom: r.utilisateur.prenom,
+          reunion,
+          projets: r.projets,
+          lien: this.lien(`/projets?responsableId=${r.utilisateur.id}`),
+        }),
+      }));
+    return this.notifications.planifier(lignes);
+  }
+
   /** RELANCE_ACTION : un e-mail par personne et par jour au plus, regroupant ses actions. */
   async planifierRelances(aujourdhui: string): Promise<number> {
     const joursAvant = await this.parametres.lireEntier('RELANCE_ACTION_JOURS_AVANT');
@@ -167,5 +209,37 @@ export class PlanificationNotificationsService {
         ...gabaritRelance({ prenom, actions, lien: this.lien('/mes-actions') }),
       }));
     return this.notifications.planifier(lignes);
+  }
+
+  /**
+   * Récapitulatif quotidien (8 h) des alertes passées au niveau CRITIQUE depuis 24 heures,
+   * pour les coordinateurs actifs. Rien s'il n'y en a pas ; idempotent dans la journée.
+   */
+  async planifierRecapAlertes(aujourdhui: string, maintenant: Date): Promise<number> {
+    const nouvelles = await this.alertes.critiquesDepuis(
+      new Date(maintenant.getTime() - 24 * 3600_000),
+    );
+    if (!nouvelles.length) return 0;
+    const coordinateurs = (await this.utilisateurs.lister()).filter(
+      (u) => u.actif && u.role === 'COORDINATEUR',
+    );
+    const dejaPrevenus = await this.notifications.dejaPrevenus('ALERTE', 'alertes', aujourdhui);
+    const alertes = nouvelles.map((a) => ({
+      type: a.type,
+      message: a.message,
+      projet: a.projet?.code ?? null,
+      action: a.action?.libelle ?? null,
+    }));
+    return this.notifications.planifier(
+      coordinateurs
+        .filter((u) => !dejaPrevenus.has(u.id))
+        .map((u) => ({
+          destinataireId: u.id,
+          type: 'ALERTE' as const,
+          entiteType: 'alertes',
+          entiteId: aujourdhui,
+          ...gabaritAlertes({ prenom: u.prenom, alertes, lien: this.lien('/alertes') }),
+        })),
+    );
   }
 }

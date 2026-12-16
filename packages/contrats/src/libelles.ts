@@ -1,6 +1,7 @@
 import type {
   CategorieBlocage,
   Meteo,
+  NiveauAlerte,
   NiveauRisque,
   Presence,
   Priorite,
@@ -13,6 +14,7 @@ import type {
   StatutReunion,
   StatutNotification,
   StatutRisque,
+  TypeAlerte,
   TypeNotification,
 } from './enums.js';
 
@@ -114,4 +116,19 @@ export const LIBELLES_STATUT_NOTIFICATION: Record<StatutNotification, string> = 
   EN_ATTENTE: 'En attente',
   ENVOYEE: 'Envoyée',
   ECHEC: 'Échec',
+};
+
+export const LIBELLES_TYPE_ALERTE: Record<TypeAlerte, string> = {
+  FICHE_NON_A_JOUR: 'Fiche pas à jour',
+  PROJET_STAGNANT: 'Avancement figé',
+  BLOQUE_EN_FIN: 'Bloqué en fin de projet',
+  DATE_DEPASSEE: 'Date de fin dépassée',
+  JALON_EN_RETARD: 'Jalon en retard',
+  METEO_SANS_ACTION: 'Météo dégradée sans action',
+  ACTION_EN_RETARD: 'Action en retard',
+};
+
+export const LIBELLES_NIVEAU_ALERTE: Record<NiveauAlerte, string> = {
+  ATTENTION: 'Attention',
+  CRITIQUE: 'Critique',
 };

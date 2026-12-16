@@ -14,6 +14,7 @@ const projet = (surcharge: Partial<ProjetResume>): ProjetResume => ({
   avancement: 98,
   dateDebut: null,
   dateFinPrevue: null,
+  faitMarquant: null,
   derniereMiseAJour: null,
   responsables: [],
   ficheAJour: false,

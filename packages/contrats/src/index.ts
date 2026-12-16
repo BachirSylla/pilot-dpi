@@ -1,4 +1,5 @@
 export * from './actions.js';
+export * from './alertes.js';
 export * from './auth.js';
 export * from './blocages.js';
 export * from './clients.js';
@@ -16,5 +17,6 @@ export * from './projets.js';
 export * from './reunions.js';
 export * from './sante.js';
 export * from './suivi.js';
+export * from './tableau-de-bord.js';
 export * from './texte.js';
 export * from './utilisateurs.js';
