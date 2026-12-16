@@ -116,7 +116,7 @@ Comptes du seed (fictifs) : `mariama.diouf@pilot-dpi.test` (coordinatrice), `awa
 
 - [x] Cadrage, décisions, modèle de données (validé par le moteur Prisma, SQL testé sur PostgreSQL 16)
 - [x] Étape 0 — Préparation du dépôt
-- [x] Étape 1 — Socle (branche `etape-1-socle`, en attente de validation)
+- [x] Étape 1 — Socle (fusionnée le 16/12/2026)
 - [ ] Étape 2 — Mise à jour & historique  ← **prochaine étape**
 - [ ] Étape 3 — Réunions
 - [ ] Étape 4 — Compte rendu & notifications
