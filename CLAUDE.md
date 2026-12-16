@@ -1,0 +1,101 @@
+# PILOT DPI — Instructions pour Claude Code
+
+Application web interne d'ODS (Sénégal) pour piloter les projets du Département Production & Ingénierie (DPI) et tenir les réunions de coordination bimensuelles. Elle remplace un fichier Excel partagé, mis à jour en séance, et un compte rendu rédigé à la main.
+
+Porteur du projet : Bachir Sylla (développeur, DPI). Langue du projet : **français** (interface, code métier, documentation, messages de commit).
+
+---
+
+## Avant de coder
+
+1. Lis ce fichier en entier.
+2. Lis la spécification de l'étape en cours dans `docs/07-feuille-de-route.md` et les documents qu'elle cite.
+3. Ne commence jamais une étape sans que la précédente respecte sa « définition de terminé ».
+4. En cas de doute sur une règle métier, **demande à Bachir** plutôt que d'inventer. Les documents dans `docs/` font foi.
+
+## Où trouver quoi
+
+| Document | Contenu |
+|---|---|
+| `docs/00-vision-et-contexte.md` | Le problème, les utilisateurs, ce qui fait la valeur de l'outil |
+| `docs/01-fonctionnalites.md` | Les 10 fonctionnalités, user stories et critères d'acceptation |
+| `docs/02-ecrans-et-parcours.md` | Les 9 écrans, leur contenu, le parcours d'une réunion |
+| `docs/03-modele-de-donnees.md` | Explication des 20 tables, delta, historique |
+| `docs/modele/schema.prisma` | **Schéma de référence** (Prisma 7, validé) |
+| `docs/modele/contraintes_et_historique.sql` | CHECK, trigger d'historique, clôture de réunion, vue delta (testé sur PostgreSQL 16) |
+| `docs/04-regles-metier.md` | Règles de cohérence, droits par rôle, calcul des alertes, import Excel |
+| `docs/05-architecture.md` | Architecture modulaire, structure du dépôt, conventions d'API |
+| `docs/06-design-ux.md` | Principes UX et règles de design (le design visuel arrive dans une étape dédiée) |
+| `docs/07-feuille-de-route.md` | Étapes 0 à 6, avec la définition de terminé de chacune |
+| `docs/08-deploiement.md` | Environnements de test et de production |
+| `docs/09-decisions.md` | Journal des décisions et leurs raisons |
+| `docs/annexes/` | Analyse du fichier Excel actuel, fichier d'import fictif, page du modèle de données |
+
+## Stack (décidée — ne pas changer sans accord)
+
+- **Monorepo pnpm** : `apps/api`, `apps/web`, `packages/contrats`
+- **Backend** : NestJS (dernière version stable) + TypeScript strict
+- **Base** : PostgreSQL 16 + **Prisma 7.10** (`prisma-client` generator, `@prisma/adapter-pg`, `prisma.config.ts`)
+- **Validation** : schémas **Zod** dans `packages/contrats`, partagés entre front et back (pipe de validation Zod côté Nest)
+- **Auth** : e-mail + mot de passe (argon2), JWT dans un cookie httpOnly, 3 rôles : `COORDINATEUR`, `RESPONSABLE`, `MEMBRE`
+- **Tâches planifiées** : `@nestjs/schedule` · **Événements internes** : `@nestjs/event-emitter`
+- **E-mail** : Nodemailer (SMTP) · **PDF** : Puppeteer (HTML → PDF) · **Excel** : exceljs
+- **Doc API** : `@nestjs/swagger` sur `/api/docs`
+- **Frontend** : React + Vite (dernières versions stables) + TypeScript strict, React Router, TanStack Query, React Hook Form + Zod
+- **UI** : Tailwind CSS + shadcn/ui (composants copiés dans le projet, entièrement stylables), Recharts pour les graphiques, lucide-react pour les icônes
+- **Tests** : Jest (api), Vitest + Testing Library (web), Playwright pour quelques parcours de bout en bout
+- **Qualité** : ESLint + Prettier, Husky + lint-staged
+- **Production** : Docker Compose (postgres, api, web/nginx) sur une VM interne ODS
+
+## Règles d'or
+
+1. **Le métier en français, la technique en anglais.** Modèles, champs, services, routes, composants métier : en français sans accents (`Projet`, `cloturerReunion`, `/api/v1/projets`, `FicheProjet.tsx`). Mots techniques du framework inchangés (`Controller`, `Module`, `useQuery`, `dto`).
+2. **Une seule source de vérité par sujet.** Schéma de base → `apps/api/prisma/schema.prisma`. Contrats d'API, énumérations, validations → `packages/contrats`. Jamais de type dupliqué à la main entre front et back.
+3. **Modules indépendants.** Chaque domaine est un module Nest et un dossier `features/` côté web. Un module ne modifie jamais les tables d'un autre : il passe par son service public ou émet un événement (voir `docs/05-architecture.md`).
+4. **La base garde les règles.** Les contraintes de `contraintes_et_historique.sql` ne sont ni retirées ni contournées. L'application ne remplit **jamais** la table `historique` elle-même : c'est le trigger.
+5. **Toute écriture métier passe par `executerEnTantQue(utilisateurId, tx => …)`** qui ouvre une transaction et positionne `app.utilisateur_id` pour le trigger d'historique.
+6. **Jamais de couleur, taille ou police en dur dans les composants.** Tout passe par les tokens CSS du design system (`apps/web/src/design/tokens.css`). Le design visuel sera appliqué plus tard en remplaçant les tokens.
+7. **Rien hors périmètre** (voir plus bas), même si c'est « rapide à ajouter ».
+8. **Données fictives uniquement** hors de la production. Le fichier Excel réel n'entre jamais dans le dépôt (dossier `donnees-reelles/` ignoré par Git).
+9. **Tests avec chaque fonctionnalité.** Une règle métier sans test n'est pas terminée.
+10. **Mettre à jour la doc** quand une décision change : `docs/09-decisions.md` + le document concerné, dans le même commit.
+
+## Hors périmètre (ne pas développer)
+
+Gestion de tickets ou de sprints, saisie de temps détaillée, facturation, accès pour les clients externes, application mobile native, signature électronique OSIGN du compte rendu, notifications WhatsApp/SMS.
+Les deux derniers points sont **prévus** : l'architecture les rend faciles à ajouter (statut `VALIDE` du compte rendu, canaux de notification interchangeables), mais on ne les code pas maintenant.
+
+## Commandes (à compléter à l'étape 0)
+
+```bash
+pnpm install                     # dépendances de tout le monorepo
+pnpm dev                         # api + web en parallèle
+pnpm --filter api prisma:migrate # migrations
+pnpm --filter api seed           # données fictives de développement
+pnpm test                        # tous les tests
+pnpm lint                        # ESLint + Prettier
+docker compose up -d             # stack complète, comme en production
+```
+
+## Conventions de code
+
+- TypeScript `strict: true`, pas de `any` (sauf justification en commentaire).
+- API REST sous `/api/v1`. Réponses d'erreur au format unique défini dans `docs/05-architecture.md`.
+- Dates : stockées en UTC, affichées en `Africa/Dakar` (UTC+0), format français (`15 déc. 2026`).
+- Montants : FCFA, entiers, affichés `25 000 000 FCFA`.
+- Commits : en français, format Conventional Commits (`feat(projets): ajout de la fiche projet`).
+- Une branche par étape (`etape-1-socle`), fusionnée quand la définition de terminé est respectée.
+
+## État d'avancement
+
+- [x] Cadrage, décisions, modèle de données (validé par le moteur Prisma, SQL testé sur PostgreSQL 16)
+- [ ] Étape 0 — Préparation du dépôt  ← **prochaine étape**
+- [ ] Étape 1 — Socle
+- [ ] Étape 2 — Mise à jour & historique
+- [ ] Étape 3 — Réunions
+- [ ] Étape 4 — Compte rendu & notifications
+- [ ] Étape 5 — Tableau de bord & alertes
+- [ ] Design visuel (étape dédiée, en parallèle des étapes 2-3)
+- [ ] Étape 6 — Test réel & passation
+
+Coche les étapes au fur et à mesure.

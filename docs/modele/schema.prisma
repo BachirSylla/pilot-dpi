@@ -1,0 +1,661 @@
+// =============================================================================
+//  PILOT DPI — Modèle de données
+//  Plateforme de pilotage des projets et des réunions de coordination du DPI (ODS)
+//
+//  Stack   : NestJS + Prisma 7 + PostgreSQL 16
+//  Version : 1.1 — 15/12/2026
+//
+//  Conventions
+//  - Modèles et champs en français (domaine métier), sans accents
+//  - Tables et colonnes en snake_case dans la base (@map / @@map)
+//  - Identifiants UUID, sauf Historique (BigInt, volumétrie élevée)
+//  - Montants en FCFA, sans décimales
+//  - Ce que Prisma ne sait pas exprimer (contraintes CHECK, trigger
+//    d'historique, fonction de clôture, vue delta) est dans
+//    prisma/sql/contraintes_et_historique.sql
+// =============================================================================
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  /// Index partiels déclarés dans le schéma : sans ça, Prisma les supprimerait
+  /// à la migration suivante (index inconnu du schéma)
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =============================================================================
+//  ÉNUMÉRATIONS
+// =============================================================================
+
+/// Rôle applicatif d'un utilisateur
+enum Role {
+  COORDINATEUR /// Gère les utilisateurs, anime les réunions, diffuse le compte rendu
+  RESPONSABLE /// Met à jour ses projets et ses actions
+  MEMBRE /// Consulte tout
+
+  @@map("role")
+}
+
+/// Cycle de vie d'un projet
+enum StatutProjet {
+  NON_DEMARRE
+  EN_COURS
+  EN_MAINTENANCE /// Livré mais encore suivi (correctifs, déploiements, vulnérabilités)
+  SUSPENDU
+  TERMINE
+
+  @@map("statut_projet")
+}
+
+/// Météo du projet, reprise du modèle Excel actuel
+enum Meteo {
+  VERT /// Dans les temps
+  ORANGE /// Vigilance
+  ROUGE /// Décision requise
+
+  @@map("meteo")
+}
+
+enum Priorite {
+  HAUTE
+  MOYENNE
+  BASSE
+
+  @@map("priorite")
+}
+
+enum StatutJalon {
+  A_VENIR
+  EN_COURS
+  ATTEINT
+  ANNULE
+
+  @@map("statut_jalon")
+}
+
+enum NiveauRisque {
+  FAIBLE
+  MOYEN
+  ELEVE
+
+  @@map("niveau_risque")
+}
+
+enum StatutRisque {
+  OUVERT
+  CLOS
+
+  @@map("statut_risque")
+}
+
+/// Nature d'un blocage — permet de regrouper les blocages transverses
+enum CategorieBlocage {
+  INFRASTRUCTURE /// Serveurs, environnements, déploiement
+  CLIENT /// Validation, accès, disponibilité côté client
+  RESSOURCE /// Manque de personnes ou de compétences
+  TECHNIQUE
+  FOURNISSEUR
+  AUTRE
+
+  @@map("categorie_blocage")
+}
+
+enum StatutBlocage {
+  OUVERT
+  RESOLU
+
+  @@map("statut_blocage")
+}
+
+enum StatutReunion {
+  PLANIFIEE
+  EN_COURS
+  CLOTUREE /// La clôture déclenche le snapshot de tous les projets
+  ANNULEE
+
+  @@map("statut_reunion")
+}
+
+enum Presence {
+  PRESENT
+  ABSENT
+  EXCUSE
+
+  @@map("presence")
+}
+
+enum StatutAction {
+  A_FAIRE
+  EN_COURS
+  FAITE
+  ANNULEE
+
+  @@map("statut_action")
+}
+
+/// VALIDE est réservé à la future signature du compte rendu (OSIGN)
+enum StatutCompteRendu {
+  BROUILLON
+  DIFFUSE
+  VALIDE
+
+  @@map("statut_compte_rendu")
+}
+
+/// Alertes calculées automatiquement par les tâches planifiées
+enum TypeAlerte {
+  FICHE_NON_A_JOUR /// Fiche non mise à jour à la veille de la réunion
+  PROJET_STAGNANT /// Avancement inchangé depuis N réunions
+  BLOQUE_EN_FIN /// Entre 90 et 99 % depuis plus de N jours
+  DATE_DEPASSEE /// Date de fin prévue dépassée, projet non terminé
+  JALON_EN_RETARD
+  METEO_SANS_ACTION /// Orange ou Rouge sans action ouverte
+  ACTION_EN_RETARD
+
+  @@map("type_alerte")
+}
+
+enum NiveauAlerte {
+  ATTENTION
+  CRITIQUE
+
+  @@map("niveau_alerte")
+}
+
+enum StatutAlerte {
+  ACTIVE
+  RESOLUE
+  IGNOREE
+
+  @@map("statut_alerte")
+}
+
+/// WHATSAPP et SMS sont prévus mais non développés dans la première version
+enum CanalNotification {
+  EMAIL
+  WHATSAPP
+  SMS
+
+  @@map("canal_notification")
+}
+
+enum TypeNotification {
+  INVITATION_REUNION
+  RAPPEL_MISE_A_JOUR
+  RELANCE_ACTION
+  ALERTE
+  COMPTE_RENDU
+
+  @@map("type_notification")
+}
+
+enum StatutNotification {
+  EN_ATTENTE
+  ENVOYEE
+  ECHEC
+
+  @@map("statut_notification")
+}
+
+enum OperationHistorique {
+  CREATION
+  MODIFICATION
+  SUPPRESSION
+
+  @@map("operation_historique")
+}
+
+// =============================================================================
+//  1. RÉFÉRENTIELS
+// =============================================================================
+
+model Utilisateur {
+  id                    String    @id @default(uuid()) @db.Uuid
+  prenom                String
+  nom                   String
+  email                 String    @unique
+  motDePasseHash        String    @map("mot_de_passe_hash")
+  /// Vrai à la création et après une réinitialisation par le coordinateur :
+  /// l'utilisateur doit choisir son mot de passe à la connexion suivante
+  doitChangerMotDePasse Boolean   @default(true) @map("doit_changer_mot_de_passe")
+  role                  Role      @default(MEMBRE)
+  /// Pour les futures notifications WhatsApp / SMS
+  telephone             String?
+  /// Un utilisateur qui quitte l'équipe est désactivé, jamais supprimé
+  actif                 Boolean   @default(true)
+  derniereConnexion     DateTime? @map("derniere_connexion")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  responsabilites       ProjetResponsable[]
+  actions               Action[]               @relation("ActionResponsable")
+  reunionsAnimees       Reunion[]              @relation("ReunionAnimateur")
+  reunionsSecretariat   Reunion[]              @relation("ReunionSecretaire")
+  participations        ParticipationReunion[]
+  comptesRendusDiffuses CompteRendu[]
+  notifications         Notification[]
+  modifications         Historique[]
+
+  @@map("utilisateurs")
+}
+
+model Client {
+  id        String   @id @default(uuid()) @db.Uuid
+  nom       String   @unique
+  /// Sigle court du client, ou « ODS » pour un projet interne
+  sigle     String?
+  secteur   String?
+  actif     Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  projets Projet[]
+
+  @@map("clients")
+}
+
+/// Paramètres réglables par le coordinateur (délais de rappel, seuils d'alerte)
+model Parametre {
+  cle         String   @id
+  valeur      String
+  description String?
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("parametres")
+}
+
+// =============================================================================
+//  2. PROJETS
+// =============================================================================
+
+model Projet {
+  id                String       @id @default(uuid()) @db.Uuid
+  /// Code lisible : P001, P002…
+  code              String       @unique
+  nom               String
+  description       String?
+  clientId          String?      @map("client_id") @db.Uuid
+  statut            StatutProjet @default(NON_DEMARRE)
+  /// Obligatoire (règle applicative) dès que le projet est EN_COURS ou EN_MAINTENANCE
+  meteo             Meteo?
+  priorite          Priorite     @default(MOYENNE)
+  /// 0 à 100 — 100 obligatoire si TERMINE (contrainte CHECK)
+  avancement        Int          @default(0)
+  /// Obligatoires à la création via l'API ; nullables pour l'import du fichier Excel
+  dateDebut         DateTime?    @map("date_debut") @db.Date
+  dateFinPrevue     DateTime?    @map("date_fin_prevue") @db.Date
+  dateFinReelle     DateTime?    @map("date_fin_reelle") @db.Date
+  chargeEstimeeJH   Decimal?     @map("charge_estimee_jh") @db.Decimal(8, 1)
+  /// Montants en FCFA — visibilité restreinte au coordinateur
+  budgetPrevu       Decimal?     @map("budget_prevu") @db.Decimal(14, 0)
+  budgetConsomme    Decimal?     @map("budget_consomme") @db.Decimal(14, 0)
+  /// Commentaire court affiché dans la liste (« fait marquant »)
+  faitMarquant      String?      @map("fait_marquant")
+  /// Date à laquelle le responsable a validé sa fiche — sert au rappel J-2
+  derniereMiseAJour DateTime?    @map("derniere_mise_a_jour")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  client        Client?              @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  responsables  ProjetResponsable[]
+  jalons        Jalon[]
+  risques       Risque[]
+  blocages      BlocageProjet[]
+  snapshots     SnapshotProjet[]
+  pointsReunion PointProjetReunion[]
+  decisions     Decision[]
+  actions       Action[]
+  alertes       Alerte[]
+
+  @@index([statut])
+  @@index([clientId])
+  @@map("projets")
+}
+
+/// Un projet peut avoir plusieurs responsables ; un seul est principal (index unique partiel)
+model ProjetResponsable {
+  projetId      String  @map("projet_id") @db.Uuid
+  utilisateurId String  @map("utilisateur_id") @db.Uuid
+  principal     Boolean @default(false)
+
+  projet      Projet      @relation(fields: [projetId], references: [id], onDelete: Cascade)
+  utilisateur Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Restrict)
+
+  @@id([projetId, utilisateurId])
+  @@unique([projetId], map: "ux_projet_responsables_un_principal", where: { principal: true })
+  @@index([utilisateurId])
+  @@map("projet_responsables")
+}
+
+model Jalon {
+  id            String      @id @default(uuid()) @db.Uuid
+  projetId      String      @map("projet_id") @db.Uuid
+  libelle       String
+  ordre         Int         @default(0)
+  dateDebut     DateTime?   @map("date_debut") @db.Date
+  dateFinPrevue DateTime    @map("date_fin_prevue") @db.Date
+  dateFinReelle DateTime?   @map("date_fin_reelle") @db.Date
+  statut        StatutJalon @default(A_VENIR)
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  projet Projet @relation(fields: [projetId], references: [id], onDelete: Cascade)
+
+  @@index([projetId])
+  @@map("jalons")
+}
+
+/// Ce qui pourrait arriver (préventif)
+model Risque {
+  id                 String       @id @default(uuid()) @db.Uuid
+  projetId           String       @map("projet_id") @db.Uuid
+  libelle            String
+  description        String?
+  niveau             NiveauRisque @default(MOYEN)
+  statut             StatutRisque @default(OUVERT)
+  planTraitement     String?      @map("plan_traitement")
+  dateIdentification DateTime     @default(now()) @map("date_identification")
+  dateCloture        DateTime?    @map("date_cloture")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+
+  projet Projet @relation(fields: [projetId], references: [id], onDelete: Cascade)
+
+  @@index([projetId, statut])
+  @@map("risques")
+}
+
+/// Ce qui bloque maintenant. Un blocage transverse (ex. : manque de serveurs)
+/// est rattaché à plusieurs projets, ou à aucun s'il est général.
+model Blocage {
+  id             String           @id @default(uuid()) @db.Uuid
+  libelle        String
+  description    String?
+  categorie      CategorieBlocage @default(AUTRE)
+  transverse     Boolean          @default(false)
+  statut         StatutBlocage    @default(OUVERT)
+  dateOuverture  DateTime         @default(now()) @map("date_ouverture")
+  dateResolution DateTime?        @map("date_resolution")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  projets BlocageProjet[]
+  actions Action[]
+
+  @@index([statut, categorie])
+  @@map("blocages")
+}
+
+model BlocageProjet {
+  blocageId String @map("blocage_id") @db.Uuid
+  projetId  String @map("projet_id") @db.Uuid
+
+  blocage Blocage @relation(fields: [blocageId], references: [id], onDelete: Cascade)
+  projet  Projet  @relation(fields: [projetId], references: [id], onDelete: Cascade)
+
+  @@id([blocageId, projetId])
+  @@index([projetId])
+  @@map("blocage_projets")
+}
+
+// =============================================================================
+//  3. RÉUNIONS
+// =============================================================================
+
+model Reunion {
+  id                  String        @id @default(uuid()) @db.Uuid
+  /// Numéro séquentiel lisible : réunion n° 1, 2, 3…
+  numero              Int           @unique @default(autoincrement())
+  titre               String
+  date                DateTime
+  lieu                String?
+  statut              StatutReunion @default(PLANIFIEE)
+  ordreDuJour         String?       @map("ordre_du_jour")
+  animateurId         String        @map("animateur_id") @db.Uuid
+  secretaireId        String?       @map("secretaire_id") @db.Uuid
+  /// Réunion de référence pour le calcul du delta, figée à l'ouverture
+  reunionPrecedenteId String?       @map("reunion_precedente_id") @db.Uuid
+  ouverteAt           DateTime?     @map("ouverte_at")
+  clotureeAt          DateTime?     @map("cloturee_at")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  animateur         Utilisateur  @relation("ReunionAnimateur", fields: [animateurId], references: [id], onDelete: Restrict)
+  secretaire        Utilisateur? @relation("ReunionSecretaire", fields: [secretaireId], references: [id], onDelete: SetNull)
+  reunionPrecedente Reunion?     @relation("SuiteReunions", fields: [reunionPrecedenteId], references: [id], onDelete: SetNull)
+  reunionsSuivantes Reunion[]    @relation("SuiteReunions")
+
+  participations ParticipationReunion[]
+  pointsProjets  PointProjetReunion[]
+  pointsDivers   PointDivers[]
+  snapshots      SnapshotProjet[]
+  decisions      Decision[]
+  actions        Action[]
+  compteRendu    CompteRendu?
+
+  @@index([date])
+  @@index([statut])
+  @@map("reunions")
+}
+
+model ParticipationReunion {
+  reunionId     String   @map("reunion_id") @db.Uuid
+  utilisateurId String   @map("utilisateur_id") @db.Uuid
+  presence      Presence @default(PRESENT)
+
+  reunion     Reunion     @relation(fields: [reunionId], references: [id], onDelete: Cascade)
+  utilisateur Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Restrict)
+
+  @@id([reunionId, utilisateurId])
+  @@map("participations_reunion")
+}
+
+/// Notes prises en séance pour un projet (une ligne par projet et par réunion)
+model PointProjetReunion {
+  id              String  @id @default(uuid()) @db.Uuid
+  reunionId       String  @map("reunion_id") @db.Uuid
+  projetId        String  @map("projet_id") @db.Uuid
+  ordre           Int     @default(0)
+  pointsAbordes   String? @map("points_abordes")
+  blocagesEvoques String? @map("blocages_evoques")
+  /// Coché par l'animateur quand le projet a été passé en revue
+  traite          Boolean @default(false)
+
+  reunion Reunion @relation(fields: [reunionId], references: [id], onDelete: Cascade)
+  projet  Projet  @relation(fields: [projetId], references: [id], onDelete: Restrict)
+
+  @@unique([reunionId, projetId])
+  @@map("points_projet_reunion")
+}
+
+/// Sujets hors projet : recrutement, outillage, organisation…
+model PointDivers {
+  id        String  @id @default(uuid()) @db.Uuid
+  reunionId String  @map("reunion_id") @db.Uuid
+  ordre     Int     @default(0)
+  sujet     String
+  contenu   String?
+
+  reunion Reunion @relation(fields: [reunionId], references: [id], onDelete: Cascade)
+
+  @@index([reunionId])
+  @@map("points_divers")
+}
+
+/// Photo figée d'un projet à la clôture d'une réunion. Le delta compare l'état
+/// courant du projet au snapshot de la réunion précédente.
+model SnapshotProjet {
+  id                   String       @id @default(uuid()) @db.Uuid
+  reunionId            String       @map("reunion_id") @db.Uuid
+  projetId             String       @map("projet_id") @db.Uuid
+  statut               StatutProjet
+  meteo                Meteo?
+  priorite             Priorite
+  avancement           Int
+  dateDebut            DateTime?    @map("date_debut") @db.Date
+  dateFinPrevue        DateTime?    @map("date_fin_prevue") @db.Date
+  budgetConsomme       Decimal?     @map("budget_consomme") @db.Decimal(14, 0)
+  faitMarquant         String?      @map("fait_marquant")
+  /// Nom figé : reste lisible même si le responsable change ensuite
+  responsablePrincipal String?      @map("responsable_principal")
+  nbRisquesOuverts     Int          @default(0) @map("nb_risques_ouverts")
+  nbBlocagesOuverts    Int          @default(0) @map("nb_blocages_ouverts")
+  capturedAt           DateTime     @default(now()) @map("captured_at")
+
+  reunion Reunion @relation(fields: [reunionId], references: [id], onDelete: Restrict)
+  projet  Projet  @relation(fields: [projetId], references: [id], onDelete: Restrict)
+
+  @@unique([reunionId, projetId])
+  @@index([projetId])
+  @@map("snapshots_projet")
+}
+
+model Decision {
+  id          String   @id @default(uuid()) @db.Uuid
+  reunionId   String   @map("reunion_id") @db.Uuid
+  /// Nul pour une décision qui ne concerne pas un projet précis
+  projetId    String?  @map("projet_id") @db.Uuid
+  libelle     String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  reunion Reunion  @relation(fields: [reunionId], references: [id], onDelete: Restrict)
+  projet  Projet?  @relation(fields: [projetId], references: [id], onDelete: SetNull)
+  actions Action[]
+
+  @@index([reunionId])
+  @@index([projetId])
+  @@map("decisions")
+}
+
+/// Tâche décidée en réunion, avec un responsable et une échéance.
+/// Reprise automatiquement à chaque réunion tant qu'elle n'est pas FAITE ou ANNULEE.
+model Action {
+  id               String       @id @default(uuid()) @db.Uuid
+  libelle          String
+  description      String?
+  responsableId    String       @map("responsable_id") @db.Uuid
+  echeance         DateTime     @db.Date
+  statut           StatutAction @default(A_FAIRE)
+  dateRealisation  DateTime?    @map("date_realisation")
+  commentaire      String?
+  reunionOrigineId String?      @map("reunion_origine_id") @db.Uuid
+  projetId         String?      @map("projet_id") @db.Uuid
+  blocageId        String?      @map("blocage_id") @db.Uuid
+  decisionId       String?      @map("decision_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  responsable    Utilisateur @relation("ActionResponsable", fields: [responsableId], references: [id], onDelete: Restrict)
+  reunionOrigine Reunion?    @relation(fields: [reunionOrigineId], references: [id], onDelete: SetNull)
+  projet         Projet?     @relation(fields: [projetId], references: [id], onDelete: SetNull)
+  blocage        Blocage?    @relation(fields: [blocageId], references: [id], onDelete: SetNull)
+  decision       Decision?   @relation(fields: [decisionId], references: [id], onDelete: SetNull)
+  alertes        Alerte[]
+
+  @@index([responsableId, statut])
+  @@index([statut, echeance])
+  @@index([projetId])
+  @@map("actions")
+}
+
+/// Compte rendu généré à la clôture. `contenu` garde la structure éditable ;
+/// le PDF est régénéré à chaque diffusion.
+model CompteRendu {
+  id           String            @id @default(uuid()) @db.Uuid
+  reunionId    String            @unique @map("reunion_id") @db.Uuid
+  statut       StatutCompteRendu @default(BROUILLON)
+  version      Int               @default(1)
+  contenu      Json
+  fichierPdf   String?           @map("fichier_pdf")
+  genereAt     DateTime          @default(now()) @map("genere_at")
+  diffuseAt    DateTime?         @map("diffuse_at")
+  diffuseParId String?           @map("diffuse_par_id") @db.Uuid
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  reunion    Reunion      @relation(fields: [reunionId], references: [id], onDelete: Cascade)
+  diffusePar Utilisateur? @relation(fields: [diffuseParId], references: [id], onDelete: SetNull)
+
+  @@map("comptes_rendus")
+}
+
+// =============================================================================
+//  4. AUTOMATISATION
+// =============================================================================
+
+/// Créée par les tâches planifiées. `cle` empêche les doublons :
+/// une seule alerte ACTIVE par clé (index partiel), ex. "DATE_DEPASSEE:<projetId>".
+model Alerte {
+  id         String       @id @default(uuid()) @db.Uuid
+  type       TypeAlerte
+  niveau     NiveauAlerte @default(ATTENTION)
+  cle        String
+  message    String
+  projetId   String?      @map("projet_id") @db.Uuid
+  actionId   String?      @map("action_id") @db.Uuid
+  statut     StatutAlerte @default(ACTIVE)
+  detecteeAt DateTime     @default(now()) @map("detectee_at")
+  resolueAt  DateTime?    @map("resolue_at")
+
+  projet Projet? @relation(fields: [projetId], references: [id], onDelete: Cascade)
+  action Action? @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@unique([cle], map: "ux_alertes_cle_active", where: { statut: "ACTIVE" })
+  @@index([statut, type])
+  @@index([projetId])
+  @@map("alertes")
+}
+
+/// File d'envoi. Le service d'envoi choisit l'adaptateur selon `canal` :
+/// ajouter WhatsApp = écrire un nouvel adaptateur, sans toucher au métier.
+model Notification {
+  id             String             @id @default(uuid()) @db.Uuid
+  destinataireId String             @map("destinataire_id") @db.Uuid
+  canal          CanalNotification  @default(EMAIL)
+  type           TypeNotification
+  sujet          String
+  contenu        String
+  statut         StatutNotification @default(EN_ATTENTE)
+  tentatives     Int                @default(0)
+  erreur         String?
+  /// Objet concerné, pour retrouver la source (ex. "reunion", "action")
+  entiteType     String?            @map("entite_type")
+  entiteId       String?            @map("entite_id")
+  planifieeAt    DateTime           @default(now()) @map("planifiee_at")
+  envoyeeAt      DateTime?          @map("envoyee_at")
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  destinataire Utilisateur @relation(fields: [destinataireId], references: [id], onDelete: Cascade)
+
+  @@index([statut, planifieeAt])
+  @@index([destinataireId])
+  @@map("notifications")
+}
+
+// =============================================================================
+//  5. TRAÇABILITÉ
+// =============================================================================
+
+/// Alimentée uniquement par le trigger PostgreSQL fn_historiser() :
+/// une ligne par champ modifié. Ne jamais écrire dedans depuis l'application.
+model Historique {
+  id               BigInt              @id @default(autoincrement())
+  entite           String
+  entiteId         String              @map("entite_id")
+  operation        OperationHistorique
+  champ            String?
+  ancienneValeur   String?             @map("ancienne_valeur")
+  nouvelleValeur   String?             @map("nouvelle_valeur")
+  auteurId         String?             @map("auteur_id") @db.Uuid
+  dateModification DateTime            @default(now()) @map("date_modification")
+
+  auteur Utilisateur? @relation(fields: [auteurId], references: [id], onDelete: SetNull)
+
+  @@index([entite, entiteId, dateModification])
+  @@index([auteurId])
+  @@map("historique")
+}

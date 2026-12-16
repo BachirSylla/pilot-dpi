@@ -1,0 +1,21 @@
+# Dépendances et builds
+node_modules/
+dist/
+.turbo/
+coverage/
+
+# Client Prisma généré
+apps/api/src/generated/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Données réelles : ne jamais versionner
+donnees-reelles/
+
+# Divers
+.DS_Store
+Thumbs.db
+*.log
