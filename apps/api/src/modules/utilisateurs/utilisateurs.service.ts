@@ -8,6 +8,8 @@ import { type ClientTransaction, PrismaService } from '../../commun/prisma/prism
 import type { Role, Utilisateur } from '../../generated/prisma/client.js';
 import { versUtilisateurResume } from './utilisateurs.mapper.js';
 
+export type PersonnePromue = Pick<Utilisateur, 'id' | 'prenom' | 'nom'>;
+
 /** Mot de passe temporaire aléatoire (comptes créés pendant un import). */
 export function genererMotDePasseTemporaire(): string {
   return randomBytes(12).toString('base64url');
@@ -114,10 +116,66 @@ export class UtilisateursService implements OnApplicationBootstrap {
         'Vous ne pouvez ni vous désactiver ni changer votre propre rôle. Demandez à un autre coordinateur.',
       );
     }
+    // RG-13 : un membre n'est responsable d'aucun projet (lecture seule de projet_responsables)
+    if (donnees.role === 'MEMBRE' && cible.role !== 'MEMBRE') {
+      const projets = await this.prisma.projetResponsable.count({ where: { utilisateurId: id } });
+      if (projets) {
+        throw regleMetier(
+          'RG-13',
+          `Cette personne est responsable de ${projets} projet${projets > 1 ? 's' : ''} : retirez-la d’abord de ${projets > 1 ? 'ces projets' : 'ce projet'}, ou désactivez-la en réaffectant ses projets.`,
+        );
+      }
+    }
     const modifie = await this.prisma.executerEnTantQue(auteurId, (tx) =>
       tx.utilisateur.update({ where: { id }, data: donnees }),
     );
     return versUtilisateurResume(modifie);
+  }
+
+  /**
+   * RG-13 : un membre désigné responsable d'un projet devient `RESPONSABLE`, dans la
+   * transaction du rattachement. Jamais de rétrogradation automatique. La table
+   * `utilisateurs` n'est pas historisée (elle contient l'empreinte du mot de passe) :
+   * l'appelant trace le changement avec `tracerPromotions`, une fois la transaction validée.
+   */
+  async promouvoirResponsables(tx: ClientTransaction, ids: string[]): Promise<PersonnePromue[]> {
+    const membres = await tx.utilisateur.findMany({
+      where: { id: { in: ids }, role: 'MEMBRE' },
+      select: { id: true, prenom: true, nom: true },
+    });
+    if (membres.length) {
+      await tx.utilisateur.updateMany({
+        where: { id: { in: membres.map((m) => m.id) } },
+        data: { role: 'RESPONSABLE' },
+      });
+    }
+    return membres;
+  }
+
+  /** Trace applicative des promotions RG-13 (journal de l'API). */
+  tracerPromotions(promus: PersonnePromue[], auteurId: string | null, contexte: string): void {
+    for (const p of promus) {
+      this.journal.log(
+        `RG-13 : ${p.prenom} ${p.nom} (${p.id}) passe de MEMBRE à RESPONSABLE ` +
+          `(${contexte}, par ${auteurId ?? 'import'}).`,
+      );
+    }
+  }
+
+  /** Désactivation dans la transaction de l'appelant (réaffectation, RG-15). */
+  async desactiverDansTransaction(
+    tx: ClientTransaction,
+    auteurId: string,
+    id: string,
+  ): Promise<void> {
+    if (id === auteurId) {
+      throw regleMetier(
+        'F9',
+        'Vous ne pouvez pas vous désactiver vous-même. Demandez à un autre coordinateur.',
+      );
+    }
+    const { count } = await tx.utilisateur.updateMany({ where: { id }, data: { actif: false } });
+    if (!count) throw introuvable('Utilisateur introuvable.');
   }
 
   async reinitialiserMotDePasse(auteurId: string, id: string, motDePasse: string): Promise<void> {

@@ -14,7 +14,7 @@ import type { Blocage, Jalon, Prisma, Risque } from '../../generated/prisma/clie
 export const INCLURE_RESUME = {
   client: { select: { id: true, nom: true, sigle: true } },
   responsables: {
-    include: { utilisateur: { select: { id: true, prenom: true, nom: true } } },
+    include: { utilisateur: { select: { id: true, prenom: true, nom: true, actif: true } } },
   },
 } satisfies Prisma.ProjetInclude;
 
@@ -79,6 +79,7 @@ export function versProjetResume(p: ProjetAvecResume, contexte: ContexteLecture)
       prenom: r.utilisateur.prenom,
       nom: r.utilisateur.nom,
       principal: r.principal,
+      actif: r.utilisateur.actif,
     }));
   const resume: ProjetResume = {
     id: p.id,
@@ -104,6 +105,7 @@ export function versProjetResume(p: ProjetAvecResume, contexte: ContexteLecture)
       dateFinPrevue: jour(p.dateFinPrevue),
       clientId: p.clientId,
       aUnResponsablePrincipal: responsables.some((r) => r.principal),
+      principalActif: responsables.some((r) => r.principal && r.actif),
     }),
   };
   if (contexte.role === 'COORDINATEUR') {

@@ -334,7 +334,8 @@ export function analyserImport(fichier: FichierBrut, contexte: ContexteAnalyse):
       anomalie(
         'ONGLET_NON_IMPORTE',
         'A_COMPLETER',
-        `L'onglet « ${onglet.nom} » contient ${onglet.lignes} ligne${onglet.lignes > 1 ? 's' : ''} : ${onglet.lignes > 1 ? 'elles seront importées' : 'elle sera importée'} en blocages et actions quand ces modules existeront. Reprenez-les à la main d'ici là.`,
+        // D61 : ces onglets ne sont pas importés ; le coordinateur les saisit à la main
+        `L'onglet « ${onglet.nom} » contient ${onglet.lignes} ligne${onglet.lignes > 1 ? 's' : ''}, qui ne ${onglet.lignes > 1 ? 'sont' : 'est'} pas importée${onglet.lignes > 1 ? 's' : ''} : saisissez ${onglet.lignes > 1 ? 'ces blocages ou actions' : 'ce blocage ou cette action'} à la main après l'import.`,
       ),
     );
   }

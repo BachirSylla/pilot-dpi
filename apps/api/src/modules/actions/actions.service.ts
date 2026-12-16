@@ -111,6 +111,55 @@ export class ActionsService {
     });
   }
 
+  /** Actions ouvertes dont l'utilisateur est responsable (désactivation, RG-15). */
+  ouvertesDe(utilisateurId: string): Promise<ActionDetail[]> {
+    return this.chercher({
+      responsableId: utilisateurId,
+      statut: { in: [...STATUTS_ACTION_OUVERTE] },
+    });
+  }
+
+  /**
+   * Confie des actions ouvertes à un autre responsable, dans la transaction de l'appelant
+   * (RG-14 : changement de responsable d'un projet ; RG-15 : désactivation). Chaque action
+   * doit être ouverte, appartenir à l'une des personnes `anciens` et, si `projetId` est
+   * donné, à ce projet ; chaque nouveau responsable doit être actif.
+   */
+  async reaffecter(
+    tx: ClientTransaction,
+    reaffectations: { id: string; responsableId: string }[],
+    contrainte: { anciens: string[]; projetId?: string; champ: string },
+  ): Promise<void> {
+    if (!reaffectations.length) return;
+    const ids = [...new Set(reaffectations.map((r) => r.id))];
+    const actions = await tx.action.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, statut: true, responsableId: true, projetId: true },
+    });
+    const valides = actions.filter(
+      (a) =>
+        estActionOuverte(a.statut) &&
+        contrainte.anciens.includes(a.responsableId) &&
+        (!contrainte.projetId || a.projetId === contrainte.projetId),
+    );
+    if (valides.length !== ids.length) {
+      throw entreeInvalide(
+        'Une action à transférer n’est pas une action ouverte de la personne retirée.',
+        [{ champ: contrainte.champ, message: 'Rechargez la page et choisissez à nouveau.' }],
+      );
+    }
+    const nouveaux = [...new Set(reaffectations.map((r) => r.responsableId))];
+    const actifs = await tx.utilisateur.count({ where: { id: { in: nouveaux }, actif: true } });
+    if (actifs !== nouveaux.length) {
+      throw entreeInvalide('Le nouveau responsable d’une action est introuvable ou désactivé.', [
+        { champ: contrainte.champ, message: 'Choisissez un utilisateur actif.' },
+      ]);
+    }
+    for (const r of reaffectations) {
+      await tx.action.update({ where: { id: r.id }, data: { responsableId: r.responsableId } });
+    }
+  }
+
   /** Vérifie une action avant la transaction : responsable actif, échéance non passée. */
   async verifier(action: NouvelleAction, prefixe = 'nouvelleAction.'): Promise<void> {
     const responsable = await this.prisma.utilisateur.count({

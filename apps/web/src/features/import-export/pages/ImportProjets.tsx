@@ -9,6 +9,7 @@ import {
 import { CircleCheck, FileSpreadsheet, Info, Upload } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { EnTeteAdministration } from '../../../components/EnTeteAdministration.tsx';
 import { PlaqueCode } from '../../../components/signature/index.ts';
 import { Alert } from '../../../components/ui/alert.tsx';
 import { Badge } from '../../../components/ui/badge.tsx';
@@ -59,13 +60,10 @@ export default function ImportProjets() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl">Administration</h1>
-        <p className="text-s text-texte-doux">
-          Import du fichier Excel « Récapitulatif des projets ». Utilisateurs, clients et paramètres
-          s’administreront ici dans une prochaine étape.
-        </p>
-      </div>
+      <EnTeteAdministration />
+      <p className="text-s text-texte-doux">
+        Import du fichier Excel « Récapitulatif des projets ».
+      </p>
 
       {confirmer.data ? (
         <Resultat resultat={confirmer.data} />

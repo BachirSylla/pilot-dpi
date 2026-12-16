@@ -12,6 +12,7 @@ const FicheProjet = lazy(() => import('../features/projets/pages/FicheProjet.tsx
 const ImportProjets = lazy(() => import('../features/import-export/pages/ImportProjets.tsx'));
 const Reunions = lazy(() => import('../features/reunions/pages/Reunions.tsx'));
 const EcranReunion = lazy(() => import('../features/reunions/pages/EcranReunion.tsx'));
+const Utilisateurs = lazy(() => import('../features/utilisateurs/pages/Utilisateurs.tsx'));
 const MesActions = lazy(() => import('../features/actions/pages/MesActions.tsx'));
 
 export const routes: RouteObject[] = [
@@ -46,6 +47,14 @@ export const routes: RouteObject[] = [
       { path: 'reunions', element: <Reunions /> },
       { path: 'mes-actions', element: <MesActions /> },
       { path: 'mot-de-passe', element: <ChangerMotDePasse /> },
+      {
+        path: 'administration/utilisateurs',
+        element: (
+          <RouteProtegee roles={['COORDINATEUR']}>
+            <Utilisateurs />
+          </RouteProtegee>
+        ),
+      },
       {
         path: 'administration',
         element: (

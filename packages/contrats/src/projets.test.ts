@@ -64,6 +64,7 @@ describe('anomaliesFiche', () => {
         dateFinPrevue: null,
         clientId: null,
         aUnResponsablePrincipal: false,
+        principalActif: false,
       }),
     ).toEqual([
       'RESPONSABLE_A_DESIGNER',
@@ -72,6 +73,28 @@ describe('anomaliesFiche', () => {
       'METEO_A_RENSEIGNER',
       'TERMINE_OU_MAINTENANCE_A_VERIFIER',
     ]);
+  });
+});
+
+describe('RG-15 : responsable désactivé', () => {
+  const fiche = {
+    meteo: 'VERT' as const,
+    avancement: 50,
+    dateDebut: '2026-01-05',
+    dateFinPrevue: '2027-01-05',
+    clientId: 'c',
+    aUnResponsablePrincipal: true,
+  };
+  it('un projet en cours dont le principal est désactivé : responsable à désigner', () => {
+    expect(anomaliesFiche({ ...fiche, statut: 'EN_COURS', principalActif: false })).toEqual([
+      'RESPONSABLE_A_DESIGNER',
+    ]);
+    expect(anomaliesFiche({ ...fiche, statut: 'EN_COURS', principalActif: true })).toEqual([]);
+  });
+  it('un projet terminé garde son ancien responsable sans anomalie', () => {
+    expect(
+      anomaliesFiche({ ...fiche, statut: 'TERMINE', avancement: 100, principalActif: false }),
+    ).toEqual([]);
   });
 });
 

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   type CreerProjet,
+  type Desactivation,
   type FiltresProjets,
   type MajFiche,
   type ModifierProjet,
@@ -11,6 +12,7 @@ import {
   peutMettreAJourProjet,
   type ProjetDetail,
   type ProjetResume,
+  type ResponsabilitesUtilisateur,
   type ResponsablesProjet,
   type Role,
   type ValeursDerniereReunion,
@@ -29,6 +31,7 @@ import { dateDuJour, Horloge } from '../../commun/temps/horloge.js';
 import type { Meteo, Prisma, StatutProjet } from '../../generated/prisma/client.js';
 import { ActionsService } from '../actions/actions.service.js';
 import { HistoriqueService } from '../historique/historique.service.js';
+import { UtilisateursService } from '../utilisateurs/utilisateurs.service.js';
 import { EVENEMENT_PROJET_MIS_A_JOUR, type ProjetMisAJour } from './projets.evenements.js';
 import {
   type ContexteLecture,
@@ -93,6 +96,7 @@ export class ProjetsService {
     private readonly actions: ActionsService,
     private readonly evenements: EventEmitter2,
     private readonly historique: HistoriqueService,
+    private readonly utilisateurs: UtilisateursService,
   ) {}
 
   /**
@@ -126,6 +130,11 @@ export class ProjetsService {
   private static readonly A_COMPLETER: Prisma.ProjetWhereInput = {
     OR: [
       { responsables: { none: { principal: true } } },
+      // RG-15 : principal désactivé sur un projet qui n'est pas terminé
+      {
+        statut: { not: 'TERMINE' },
+        responsables: { some: { principal: true, utilisateur: { actif: false } } },
+      },
       { dateDebut: null },
       { dateFinPrevue: null },
       { clientId: null },
@@ -243,7 +252,8 @@ export class ProjetsService {
     await this.verifierResponsables(ids);
     if (donnees.clientId) await this.verifierClient(donnees.clientId);
 
-    const code = await this.prisma.executerEnTantQue(auteurId, async (tx) => {
+    const { code, promus } = await this.prisma.executerEnTantQue(auteurId, async (tx) => {
+      const promus = await this.utilisateurs.promouvoirResponsables(tx, ids);
       const [{ code }] = await tx.$queryRaw<
         [{ code: string }]
       >`SELECT prochain_code_projet() AS code`;
@@ -271,8 +281,9 @@ export class ProjetsService {
           },
         },
       });
-      return code;
+      return { code, promus };
     });
+    this.utilisateurs.tracerPromotions(promus, auteurId, `création du projet ${code}`);
     return this.detail(code, 'COORDINATEUR');
   }
 
@@ -420,9 +431,9 @@ export class ProjetsService {
   }
 
   /**
-   * Responsables d'un projet, fixés par le coordinateur (RG-04). Un changement de rôle
-   * (principal ↔ co-responsable) est écrit comme un retrait puis un ajout, pour que
-   * l'historique dise de qui il s'agit.
+   * Responsables d'un projet, fixés par le coordinateur (RG-04). Un membre désigné devient
+   * responsable (RG-13) ; les actions ouvertes choisies des personnes retirées passent au
+   * responsable principal (RG-14). Le tout dans une seule transaction.
    */
   async definirResponsables(
     moi: UtilisateurRequete,
@@ -436,29 +447,131 @@ export class ProjetsService {
     ]);
     await this.verifierResponsables([...voulus.keys()]);
 
-    await this.prisma.executerEnTantQue(moi.id, async (tx) => {
-      const actuels = await tx.projetResponsable.findMany({ where: { projetId: projet.id } });
-      const aRetirer = actuels.filter((r) => voulus.get(r.utilisateurId) !== r.principal);
-      const garder = new Set(
-        actuels.filter((r) => !aRetirer.includes(r)).map((r) => r.utilisateurId),
+    const promus = await this.prisma.executerEnTantQue(moi.id, async (tx) => {
+      const promus = await this.utilisateurs.promouvoirResponsables(tx, [...voulus.keys()]);
+      const retires = await this.appliquerResponsables(tx, projet.id, voulus);
+      await this.actions.reaffecter(
+        tx,
+        donnees.actionsATransferer.map((id) => ({
+          id,
+          responsableId: donnees.responsablePrincipalId,
+        })),
+        { anciens: retires, projetId: projet.id, champ: 'actionsATransferer' },
       );
-      for (const r of aRetirer) {
-        await tx.projetResponsable.delete({
-          where: {
-            projetId_utilisateurId: { projetId: projet.id, utilisateurId: r.utilisateurId },
-          },
-        });
-      }
-      for (const [utilisateurId, principal] of voulus) {
-        if (!garder.has(utilisateurId)) {
-          await tx.projetResponsable.create({
-            data: { projetId: projet.id, utilisateurId, principal },
-          });
-        }
-      }
+      return promus;
     });
+    this.utilisateurs.tracerPromotions(promus, moi.id, `responsable du projet ${projet.code}`);
     this.signalerMiseAJour(projet.id, projet.code);
     return this.detail(projet.code, moi.role);
+  }
+
+  /**
+   * Écrit les responsables voulus (D47 : un changement de rôle principal ↔ co est un
+   * retrait puis un ajout, pour que l'historique nomme les personnes). Renvoie les
+   * personnes qui ne sont plus responsables du projet.
+   */
+  private async appliquerResponsables(
+    tx: ClientTransaction,
+    projetId: string,
+    voulus: Map<string, boolean>,
+  ): Promise<string[]> {
+    const actuels = await tx.projetResponsable.findMany({ where: { projetId } });
+    const aRetirer = actuels.filter((r) => voulus.get(r.utilisateurId) !== r.principal);
+    const garder = new Set(
+      actuels.filter((r) => !aRetirer.includes(r)).map((r) => r.utilisateurId),
+    );
+    // Le principal sortant d'abord : l'index unique partiel (RG-04) n'en tolère qu'un
+    for (const r of aRetirer) {
+      await tx.projetResponsable.delete({
+        where: { projetId_utilisateurId: { projetId, utilisateurId: r.utilisateurId } },
+      });
+    }
+    for (const [utilisateurId, principal] of voulus) {
+      if (!garder.has(utilisateurId)) {
+        await tx.projetResponsable.create({ data: { projetId, utilisateurId, principal } });
+      }
+    }
+    return actuels.filter((r) => !voulus.has(r.utilisateurId)).map((r) => r.utilisateurId);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Désactivation d'un utilisateur (RG-15)
+  // ---------------------------------------------------------------------------
+
+  /** Projets dont l'utilisateur est responsable, et ses actions ouvertes. */
+  async responsabilites(utilisateurId: string): Promise<ResponsabilitesUtilisateur> {
+    const [liens, actions] = await Promise.all([
+      this.prisma.projetResponsable.findMany({
+        where: { utilisateurId },
+        include: { projet: { select: { code: true, nom: true, statut: true } } },
+        orderBy: { projet: { code: 'asc' } },
+      }),
+      this.actions.ouvertesDe(utilisateurId),
+    ]);
+    return {
+      projets: liens.map((l) => ({ ...l.projet, principal: l.principal })),
+      actions: actions.map((a) => ({
+        id: a.id,
+        libelle: a.libelle,
+        echeance: a.echeance,
+        projet: a.projet,
+      })),
+    };
+  }
+
+  /**
+   * Désactive un utilisateur en réaffectant, dans la même transaction, les projets et les
+   * actions choisis par le coordinateur. Un remplaçant prend la place de la personne
+   * (principal ou co-responsable) ; un membre remplaçant devient responsable (RG-13).
+   * Ce qui n'est pas réaffecté reste au nom de la personne désactivée : un projet en cours
+   * dont elle était principal apparaît alors en « responsable à désigner ».
+   */
+  async desactiverUtilisateur(
+    moi: UtilisateurRequete,
+    utilisateurId: string,
+    donnees: Desactivation,
+  ): Promise<void> {
+    const remplacants = [...new Set(donnees.projets.map((p) => p.remplacantId))];
+    if (remplacants.includes(utilisateurId)) {
+      throw entreeInvalide('Une personne ne peut pas se remplacer elle-même.', [
+        { champ: 'projets', message: 'Choisissez un autre remplaçant.' },
+      ]);
+    }
+    if (remplacants.length) await this.verifierResponsables(remplacants);
+
+    const promus = await this.prisma.executerEnTantQue(moi.id, async (tx) => {
+      const promus = await this.utilisateurs.promouvoirResponsables(tx, remplacants);
+      for (const { code, remplacantId } of donnees.projets) {
+        const projet = await tx.projet.findUnique({
+          where: { code },
+          include: { responsables: true },
+        });
+        const lien = projet?.responsables.find((r) => r.utilisateurId === utilisateurId);
+        if (!projet || !lien) {
+          throw entreeInvalide(`La personne n’est pas responsable du projet ${code}.`, [
+            { champ: 'projets', message: 'Rechargez la page et choisissez à nouveau.' },
+          ]);
+        }
+        const voulus = new Map(
+          projet.responsables
+            .filter((r) => r.utilisateurId !== utilisateurId && r.utilisateurId !== remplacantId)
+            .map((r) => [r.utilisateurId, r.principal] as [string, boolean]),
+        );
+        // Le remplaçant prend le rôle de la personne ; s'il était déjà principal, il le reste
+        const remplacantEtaitPrincipal = projet.responsables.some(
+          (r) => r.utilisateurId === remplacantId && r.principal,
+        );
+        voulus.set(remplacantId, lien.principal || remplacantEtaitPrincipal);
+        await this.appliquerResponsables(tx, projet.id, voulus);
+      }
+      await this.actions.reaffecter(tx, donnees.actions, {
+        anciens: [utilisateurId],
+        champ: 'actions',
+      });
+      await this.utilisateurs.desactiverDansTransaction(tx, moi.id, utilisateurId);
+      return promus;
+    });
+    this.utilisateurs.tracerPromotions(promus, moi.id, 'remplacement d’un utilisateur désactivé');
   }
 
   /** RG-08 : `TERMINE` prend la date du jour si elle est vide ; quitter `TERMINE` l'efface. */
@@ -512,6 +625,12 @@ export class ProjetsService {
   /** Écrit les projets importés dans la transaction de l'import, puis recale la séquence (RG-11). */
   async creerDepuisImport(tx: ClientTransaction, projets: ProjetImporte[]): Promise<void> {
     const aujourdHui = enDate(dateDuJour(this.horloge.maintenant()));
+    // RG-13 : un membre rapproché d'un nom de responsable devient responsable
+    const promus = await this.utilisateurs.promouvoirResponsables(
+      tx,
+      projets.flatMap((p) => p.responsables.map((r) => r.utilisateurId)),
+    );
+    this.utilisateurs.tracerPromotions(promus, null, 'import Excel');
     for (const p of projets) {
       await tx.projet.create({
         data: {
