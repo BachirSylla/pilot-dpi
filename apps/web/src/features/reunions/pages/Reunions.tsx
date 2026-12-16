@@ -211,7 +211,11 @@ function PanneauPlanifier({ ouvert, onFermer }: { ouvert: boolean; onFermer: () 
           <Button variante="secondaire" onClick={onFermer}>
             Annuler
           </Button>
-          <Button type="submit" form="form-planifier" disabled={planifier.isPending}>
+          <Button
+            type="submit"
+            form="form-planifier"
+            disabled={planifier.isPending || exclus.size >= actifs.length}
+          >
             Planifier
           </Button>
         </>
@@ -250,8 +254,18 @@ function PanneauPlanifier({ ouvert, onFermer }: { ouvert: boolean; onFermer: () 
           />
         </Champ>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-s font-semibold">
-            Participants · {actifs.length - exclus.size} invités
+          <legend className="mb-2 flex w-full items-center justify-between gap-3 text-s font-semibold">
+            <span>Participants · {actifs.length - exclus.size} invités</span>
+            <Button
+              type="button"
+              variante="discret"
+              taille="petite"
+              onClick={() =>
+                setExclus(exclus.size === 0 ? new Set(actifs.map((u) => u.id)) : new Set())
+              }
+            >
+              {exclus.size === 0 ? 'Tout décocher' : 'Tout cocher'}
+            </Button>
           </legend>
           {actifs.map((u) => (
             <label key={u.id} className="flex min-h-9 items-center gap-2.5 text-s">

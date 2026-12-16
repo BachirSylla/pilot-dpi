@@ -74,25 +74,26 @@ ${policesIntegrees()}
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;background:${pourPdf ? c('--couleur-surface') : c('--couleur-fond')};color:${c('--couleur-texte')};font-family:${POLICE_TEXTE};font-size:10.5pt;line-height:1.5}
 .page{max-width:820px;margin:0 auto;background:${c('--couleur-surface')};padding:${pourPdf ? '0' : '40px 48px'}}
-h1,h2,h3{font-family:${POLICE_TITRE};letter-spacing:-0.02em;margin:0}
+h1,h2,h3{font-family:${POLICE_TITRE};font-weight:600;letter-spacing:-0.02em;margin:0}
 h1{font-size:22pt;line-height:1.15}
 h2{font-size:13.5pt;margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid ${c('--couleur-bordure')};display:flex;gap:10px;align-items:baseline}
 h2 .num{font-family:${POLICE_TEXTE};font-size:9pt;font-weight:600;color:${c('--couleur-texte-faible')};letter-spacing:0.1em}
 h3{font-size:11.5pt}
 p{margin:0 0 6px}
+strong,b{font-weight:600}
 .legende{font-size:8pt;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:${c('--couleur-texte-doux')}}
 .doux{color:${c('--couleur-texte-doux')}}
 .faible{color:${c('--couleur-texte-faible')}}
 .picto{display:inline-block;vertical-align:-1px;margin-right:5px}
 .marque{display:flex;align-items:center;gap:10px;margin-bottom:18px}
-.marque .nom{font-family:${POLICE_TITRE};font-weight:700;font-size:11pt}
+.marque .nom{font-family:${POLICE_TITRE};font-weight:600;font-size:11pt}
 .etat{margin-left:auto;font-size:8.5pt;font-weight:600;padding:3px 10px;border-radius:999px;background:${c('--couleur-surface-2')};color:${c('--couleur-texte-doux')}}
 .etat.brouillon{background:${c('--meteo-orange-fond')};color:${c('--meteo-orange-texte')}}
 .sous-titre{margin-top:6px;font-size:11pt;color:${c('--couleur-texte-doux')}}
 .grille{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 24px;margin-top:14px}
 .chiffres{display:flex;gap:10px;flex-wrap:wrap}
 .chiffre{flex:1 1 0;min-width:96px;border:1px solid ${c('--couleur-bordure')};border-radius:10px;padding:8px 12px}
-.chiffre .valeur{font-family:${POLICE_TITRE};font-size:18pt;font-weight:700;line-height:1.2}
+.chiffre .valeur{font-family:${POLICE_TITRE};font-size:18pt;font-weight:600;line-height:1.2}
 .puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .puce{font-size:9pt;padding:2px 9px;border-radius:999px;background:${c('--couleur-surface-2')}}
 .puce.nouveau{background:${c('--couleur-nouveau-fond')};color:${c('--couleur-nouveau')}}
@@ -106,14 +107,14 @@ td.date{white-space:nowrap}
 .projet .tete{display:flex;gap:12px;align-items:flex-start}
 .projet .tete .titre{flex:1}
 .projet .tete .meteo{text-align:right;white-space:nowrap}
-.mouvement{font-family:${POLICE_TITRE};font-size:13pt;font-weight:700}
+.mouvement{font-family:${POLICE_TITRE};font-size:13pt;font-weight:600}
 .hausse{color:${c('--delta-hausse')}}
 .baisse{color:${c('--delta-baisse')}}
 .bloc{margin-top:8px}
 .bloc .legende{margin-bottom:2px}
 ul.decisions{margin:0;padding:0;list-style:none}
 ul.decisions li{padding-left:22px;position:relative;margin-bottom:2px}
-ul.decisions li::before{content:"D";position:absolute;left:0;top:1px;font-size:7.5pt;font-weight:700;width:15px;height:15px;line-height:15px;text-align:center;border-radius:4px;background:${c('--couleur-accent-doux')};color:${c('--couleur-accent')}}
+ul.decisions li::before{content:"D";position:absolute;left:0;top:1px;font-size:7.5pt;font-weight:600;width:15px;height:15px;line-height:15px;text-align:center;border-radius:4px;background:${c('--couleur-accent-doux')};color:${c('--couleur-accent')}}
 .non-traite{font-size:9pt;color:${c('--couleur-texte-faible')};margin-top:6px}
 .vide{color:${c('--couleur-texte-faible')};font-style:italic}
 .groupe{margin-bottom:12px;break-inside:avoid}
@@ -189,6 +190,44 @@ function projet(p: ProjetCR): string {
 </article>`;
 }
 
+/**
+ * Carte complète seulement pour un projet abordé en séance ou qui a bougé depuis la
+ * réunion précédente (avancement, météo, fin prévue, nouveau). Les autres tiennent dans le
+ * tableau compact « Autres projets » : le compte rendu reste court.
+ */
+export function estDetaille(p: ProjetCR): boolean {
+  const aUnAvant = p.avancementAvant !== null;
+  return (
+    p.traite ||
+    !!p.pointsAbordes ||
+    !!p.blocagesEvoques ||
+    p.decisions.length > 0 ||
+    p.actions.length > 0 ||
+    p.nouveau ||
+    (aUnAvant && (p.avancement !== p.avancementAvant || p.meteo !== p.meteoAvant)) ||
+    !!p.glissementJours
+  );
+}
+
+function autresProjets(projets: ProjetCR[]): string {
+  if (!projets.length) return '';
+  return `<div class="groupe"><h3 style="margin:14px 0 4px">Autres projets, sans changement (${projets.length})</h3><table><thead><tr><th>Projet</th><th>Responsables</th><th style="text-align:right">Avancement</th><th>Météo</th></tr></thead><tbody>${projets
+    .map(
+      (p) =>
+        `<tr><td><span class="code">${e(p.code)}</span> ${e(p.nom)}<div class="doux" style="font-size:8.5pt">${[
+          p.client,
+          LIBELLES_STATUT_PROJET[p.statut],
+          p.dateFinPrevue ? `fin prévue ${formaterDate(p.dateFinPrevue)}` : null,
+        ]
+          .filter(Boolean)
+          .map((x) => e(x))
+          .join(
+            ' · ',
+          )}</div>${p.faitMarquant ? `<div style="font-size:9pt">${paragraphes(p.faitMarquant)}</div>` : ''}</td><td>${e(p.responsables)}</td><td style="text-align:right;white-space:nowrap">${formaterPourcent(p.avancement)}</td><td style="white-space:nowrap">${meteoTexte(p.meteo)}</td></tr>`,
+    )
+    .join('')}</tbody></table></div>`;
+}
+
 export function rendreCompteRendu(contenu: ContenuCompteRendu, options: OptionsRendu): string {
   const { reunion, presences, synthese, actionsPrecedentes } = contenu;
   const brouillon = options.statut === 'BROUILLON';
@@ -251,7 +290,10 @@ export function rendreCompteRendu(contenu: ContenuCompteRendu, options: OptionsR
     section(
       ++n,
       'Projets',
-      total ? contenu.projets.map(projet).join('') : '<p class="vide">Aucun projet.</p>',
+      total
+        ? contenu.projets.filter(estDetaille).map(projet).join('') +
+            autresProjets(contenu.projets.filter((p) => !estDetaille(p)))
+        : '<p class="vide">Aucun projet.</p>',
     ),
     section(
       ++n,

@@ -6,7 +6,7 @@ import {
 } from '@pilot-dpi/contrats';
 import { describe, expect, it } from 'vitest';
 import { construireContenu } from '../comptes-rendus.construction.js';
-import { rendreCompteRendu } from '../comptes-rendus.gabarit.js';
+import { estDetaille, rendreCompteRendu } from '../comptes-rendus.gabarit.js';
 
 const awa = { id: 'u-awa', prenom: 'Awa', nom: 'Diallo' };
 const moussa = { id: 'u-moussa', prenom: 'Moussa', nom: 'Sarr' };
@@ -270,5 +270,46 @@ describe('Gabarit HTML du compte rendu (D23)', () => {
     expect(pdf).not.toMatch(/(src|href)="https?:/);
     expect(pdf).not.toMatch(/url\(https?:/);
     expect(pdf).toContain('Version 2');
+  });
+});
+
+describe('Compte rendu court', () => {
+  const immobile = {
+    ...contenu.projets[0]!,
+    code: 'P009',
+    nom: 'Projet immobile',
+    traite: false,
+    pointsAbordes: null,
+    blocagesEvoques: null,
+    decisions: [],
+    actions: [],
+    avancement: 50,
+    avancementAvant: 50,
+    meteo: 'VERT' as const,
+    meteoAvant: 'VERT' as const,
+    glissementJours: 0,
+    nouveau: false,
+  };
+
+  it('carte complète pour un projet abordé ou qui a changé, tableau compact sinon', () => {
+    expect(contenu.projets.every(estDetaille)).toBe(true);
+    expect(estDetaille(immobile)).toBe(false);
+    expect(estDetaille({ ...immobile, avancement: 55 })).toBe(true);
+    expect(estDetaille({ ...immobile, meteo: 'ORANGE' })).toBe(true);
+    expect(estDetaille({ ...immobile, glissementJours: 10 })).toBe(true);
+    expect(estDetaille({ ...immobile, traite: true })).toBe(true);
+  });
+
+  it('les projets sans changement tiennent dans « Autres projets »', () => {
+    const html = rendreCompteRendu(
+      { ...contenu, projets: [...contenu.projets, immobile] },
+      { statut: 'DIFFUSE', version: 1, pourPdf: true, genereLe: '2026-12-17T11:30:00.000Z' },
+    );
+    expect(html).toContain('Autres projets, sans changement (1)');
+    expect(html.match(/<article class="projet">/g)).toHaveLength(3);
+    expect(html).toContain('Projet immobile');
+    // Rien ne se perd : client, statut, fin prévue et fait marquant restent dans le tableau
+    expect(html).toMatch(/Projet immobile<div[^>]*>BHS · En cours · fin prévue 15 mars 2027/);
+    expect(html).toContain('Recette terminée');
   });
 });

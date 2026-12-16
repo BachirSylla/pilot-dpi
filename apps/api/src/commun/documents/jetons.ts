@@ -38,27 +38,34 @@ export const JETONS = {
 export type Jeton = keyof typeof JETONS;
 export const c = (jeton: Jeton): string => JETONS[jeton];
 
-export const POLICE_TEXTE = "'Geist Variable', 'Segoe UI', Arial, sans-serif";
-export const POLICE_TITRE = "'Familjen Grotesk Variable', 'Segoe UI', Arial, sans-serif";
+/**
+ * Graisses fixes (400, 500, 600) plutôt que les polices variables : Chrome les intègre au
+ * PDF comme de vraies polices, qui s'impriment nettement (les variables sortent en Type 3).
+ */
+export const POLICE_TEXTE = "'PILOT Texte', 'Segoe UI', Arial, sans-serif";
+export const POLICE_TITRE = "'PILOT Titre', 'Segoe UI', Arial, sans-serif";
 
 const exiger = createRequire(import.meta.url);
 let policesEnLigne: string | undefined;
 
 /**
- * Polices du design (licence OFL) intégrées en `data:` au compte rendu (aperçu et PDF) :
+ * Polices du design, Geist et Familjen Grotesk (licence OFL) intégrées en `data:` au compte rendu (aperçu et PDF) :
  * aucun appel réseau, rendu identique partout. Inutile pour les e-mails.
  */
 export function policesIntegrees(): string {
-  policesEnLigne ??= [
-    ['Geist Variable', '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2'],
+  policesEnLigne ??= (
     [
-      'Familjen Grotesk Variable',
-      '@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2',
-    ],
-  ]
-    .map(([famille, fichier]) => {
-      const donnees = readFileSync(exiger.resolve(fichier!)).toString('base64');
-      return `@font-face{font-family:'${famille}';font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,${donnees}) format('woff2')}`;
+      ['PILOT Texte', 'geist', 400],
+      ['PILOT Texte', 'geist', 500],
+      ['PILOT Texte', 'geist', 600],
+      ['PILOT Titre', 'familjen-grotesk', 500],
+      ['PILOT Titre', 'familjen-grotesk', 600],
+    ] as const
+  )
+    .map(([famille, paquet, graisse]) => {
+      const fichier = `@fontsource/${paquet}/files/${paquet}-latin-${graisse}-normal.woff2`;
+      const donnees = readFileSync(exiger.resolve(fichier)).toString('base64');
+      return `@font-face{font-family:'${famille}';font-weight:${graisse};font-display:block;src:url(data:font/woff2;base64,${donnees}) format('woff2')}`;
     })
     .join('\n');
   return policesEnLigne;

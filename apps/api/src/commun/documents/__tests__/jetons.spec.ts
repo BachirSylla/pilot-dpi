@@ -24,7 +24,10 @@ describe('Jetons des documents', () => {
 
   it('intègre les polices sans appel réseau', () => {
     const polices = policesIntegrees();
-    expect(polices).toContain("font-family:'Geist Variable'");
+    expect(polices).toContain("font-family:'PILOT Texte';font-weight:400");
+    expect(polices).toContain("font-family:'PILOT Texte';font-weight:600");
+    // Graisses fixes uniquement : pas de plage variable
+    expect(polices).not.toMatch(/font-weight:\d+ \d+/);
     expect(polices).toContain('data:font/woff2;base64,');
     expect(polices).not.toMatch(/https?:/);
   });
