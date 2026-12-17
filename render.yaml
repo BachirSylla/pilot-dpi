@@ -12,7 +12,6 @@ services:
     # Render construit la dernière étape du Dockerfile : `test-render` (API + web + seed fictif)
     plan: free
     region: frankfurt
-    branch: main
     healthCheckPath: /api/v1/sante
     autoDeploy: true
     envVars:
