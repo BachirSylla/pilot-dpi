@@ -185,17 +185,20 @@ describe('Tableau de bord', () => {
     });
   });
 
-  it('« À regarder en premier » : le critique d’abord, avec ses raisons', async () => {
+  it('« À regarder en premier » : le rouge d’abord, puis le critique, avec leurs raisons', async () => {
     const { aRegarder } = await lire(coordinateur);
+    // RG-28 : le rouge d'abord (passé au rouge), puis l'alerte critique, puis les actions
     expect(aRegarder.map((e) => [e.genre, e.code, e.niveau])).toEqual([
-      ['PROJET', 'P002', 'CRITIQUE'],
       ['PROJET', 'P001', 'ATTENTION'],
+      ['PROJET', 'P002', 'CRITIQUE'],
       ['ACTION', 'P003', 'ATTENTION'],
     ]);
-    expect(aRegarder[0]!.raisons).toEqual(['Fin prévue dépassée de 3 j']);
-    expect(aRegarder[1]!.raisons).toEqual([
+    expect(aRegarder[0]!.raisons).toEqual([
       'Passé au rouge',
       'Recul d’avancement : 50\u202f% → 40\u202f%',
+    ]);
+    expect(aRegarder[1]!.raisons).toEqual([
+      'Fin prévue dépassée de 3 j, mais au vert : date ou météo à mettre à jour',
     ]);
     expect(aRegarder[2]).toMatchObject({
       titre: 'Envoyer le devis',

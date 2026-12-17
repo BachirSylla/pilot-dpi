@@ -153,7 +153,10 @@ export function calculerAlertes(
         'DATE_DEPASSEE',
         p.id,
         'CRITIQUE',
-        `Fin prévue le ${formaterDate(p.dateFinPrevue)}, dépassée`,
+        // Au vert malgré la date dépassée : l'une des deux informations est fausse (D82)
+        p.meteo === 'VERT'
+          ? `Fin prévue dépassée de ${joursEntre(p.dateFinPrevue, aujourdhui)} j, mais au vert : date ou météo à mettre à jour`
+          : `Fin prévue le ${formaterDate(p.dateFinPrevue)}, dépassée`,
         p.id,
       );
     }

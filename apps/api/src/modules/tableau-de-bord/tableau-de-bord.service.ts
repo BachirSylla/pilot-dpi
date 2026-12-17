@@ -1,8 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  type AlerteResume,
   type ChargePersonne,
-  type ElementARegarder,
   type Meteo,
   type PointTendance,
   type RepartitionMeteo,
@@ -12,12 +10,11 @@ import {
   type TableauDeBord,
 } from '@pilot-dpi/contrats';
 import type { UtilisateurRequete } from '../../commun/auth/utilisateur-requete.js';
-import { formaterPourcent } from '../../commun/documents/formats.js';
 import { PrismaService } from '../../commun/prisma/prisma.service.js';
 import { dateDuJour, Horloge } from '../../commun/temps/horloge.js';
 import { CONFIGURATION, type Configuration } from '../../config/configuration.js';
-import { joursEntre } from '../alertes/alertes.calcul.js';
 import { AlertesService } from '../alertes/alertes.service.js';
+import { composerARegarder } from './a-regarder.js';
 import { estFicheAJour, jour } from '../projets/projets.mapper.js';
 
 const estActif = (statut: StatutProjet) =>
@@ -31,8 +28,6 @@ const repartition = (meteos: (Meteo | null)[]): RepartitionMeteo => {
 
 const moyenne = (valeurs: number[]) =>
   valeurs.length ? Math.round(valeurs.reduce((s, v) => s + v, 0) / valeurs.length) : 0;
-
-const RANG_NIVEAU = { CRITIQUE: 0, ATTENTION: 1 } as const;
 
 /**
  * Tableau de bord (F6, docs/02-ecrans-et-parcours.md §2) : agrégats en lecture seule,
@@ -207,7 +202,7 @@ export class TableauDeBordService {
         critiques: alertes.filter((a) => a.niveau === 'CRITIQUE').length,
       },
       actions: { ouvertes: actions.length, enRetard: actions.filter(enRetard).length },
-      aRegarder: this.aRegarder(moi, aujourdhui, actifs, photo, alertes),
+      aRegarder: composerARegarder(moi.role, aujourdhui, actifs, photo, alertes),
       charge: [...charge.values()].sort(
         (a, b) =>
           b.projets - a.projets ||
@@ -235,94 +230,5 @@ export class TableauDeBordService {
         actionsEnRetard: mesActions.filter(enRetard).length,
       },
     };
-  }
-
-  /**
-   * « À regarder en premier » : projets rouges, projets en alerte (avec leurs raisons),
-   * actions en retard ; le plus grave d'abord. Les fiches pas à jour n'y sont pas : le
-   * bandeau de la prochaine réunion les porte.
-   */
-  private aRegarder(
-    moi: Pick<UtilisateurRequete, 'id' | 'role'>,
-    aujourdhui: string,
-    actifs: {
-      id: string;
-      code: string;
-      nom: string;
-      meteo: Meteo | null;
-      avancement: number;
-      dateFinPrevue: Date | null;
-    }[],
-    photo: Map<string, { meteo: Meteo | null; avancement: number }>,
-    alertes: AlerteResume[],
-  ): ElementARegarder[] {
-    const elements: ElementARegarder[] = [];
-    const alertesDe = (code: string) =>
-      alertes.filter(
-        (a) =>
-          a.projet?.code === code && a.type !== 'ACTION_EN_RETARD' && a.type !== 'FICHE_NON_A_JOUR',
-      );
-
-    for (const p of actifs) {
-      const siennes = alertesDe(p.code);
-      const avant = photo.get(p.id);
-      const raisons: string[] = [];
-      if (p.meteo === 'ROUGE' && avant && avant.meteo !== 'ROUGE') raisons.push('Passé au rouge');
-      for (const a of siennes) {
-        if (a.type === 'DATE_DEPASSEE' && p.dateFinPrevue) {
-          raisons.push(
-            `Fin prévue dépassée de ${joursEntre(jour(p.dateFinPrevue)!, aujourdhui)} j`,
-          );
-        } else if (a.type === 'METEO_SANS_ACTION') {
-          raisons.push('Aucune action ouverte');
-        } else {
-          raisons.push(a.message);
-        }
-      }
-      if (avant && p.avancement < avant.avancement) {
-        raisons.push(
-          `Recul d’avancement : ${formaterPourcent(avant.avancement)} → ${formaterPourcent(p.avancement)}`,
-        );
-      }
-      if (p.meteo === 'ROUGE' && !raisons.length) raisons.push('Météo rouge');
-      if (!raisons.length) continue;
-      elements.push({
-        genre: 'PROJET',
-        niveau: siennes.some((a) => a.niveau === 'CRITIQUE') ? 'CRITIQUE' : 'ATTENTION',
-        code: p.code,
-        meteo: p.meteo,
-        titre: p.nom,
-        raisons,
-        lien: `/projets/${p.code}`,
-      });
-    }
-
-    for (const a of alertes.filter((a) => a.type === 'ACTION_EN_RETARD' && a.action)) {
-      const action = a.action!;
-      const retard = joursEntre(action.echeance, aujourdhui);
-      elements.push({
-        genre: 'ACTION',
-        niveau: a.niveau,
-        code: a.projet?.code ?? null,
-        meteo: null,
-        titre: action.libelle,
-        raisons: [`Action · ${action.responsable} · en retard de ${retard} j`],
-        lien:
-          moi.role === 'COORDINATEUR'
-            ? '/mes-actions?vue=toutes'
-            : a.projet
-              ? `/projets/${a.projet.code}`
-              : '/mes-actions',
-      });
-    }
-
-    return elements.sort(
-      (a, b) =>
-        RANG_NIVEAU[a.niveau] - RANG_NIVEAU[b.niveau] ||
-        Number(b.meteo === 'ROUGE') - Number(a.meteo === 'ROUGE') ||
-        Number(a.genre === 'ACTION') - Number(b.genre === 'ACTION') ||
-        b.raisons.length - a.raisons.length ||
-        (a.code ?? '').localeCompare(b.code ?? ''),
-    );
   }
 }

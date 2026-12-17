@@ -120,6 +120,19 @@ describe('Calcul des alertes (docs/04-regles-metier.md §4)', () => {
     expect(types(donnees({ projets: [{ ...p, statut: 'SUSPENDU' }] }))).toEqual([]);
   });
 
+  it('DATE_DEPASSEE au vert : le message demande de corriger la date ou la météo', () => {
+    const messages = (meteo: 'VERT' | 'ORANGE') =>
+      calculerAlertes(
+        donnees({ projets: [projet({ meteo, dateFinPrevue: '2026-12-10' })] }),
+        SEUILS,
+        AUJOURDHUI,
+      ).map((a) => a.message);
+    expect(messages('VERT')).toEqual([
+      `Fin prévue dépassée de ${joursEntre('2026-12-10', AUJOURDHUI)} j, mais au vert : date ou météo à mettre à jour`,
+    ]);
+    expect(messages('ORANGE')).toEqual(['Fin prévue le 10 déc. 2026, dépassée']);
+  });
+
   it('JALON_EN_RETARD : jalon à venir ou en cours dont la date est passée', () => {
     const jalon = {
       id: 'j1',
