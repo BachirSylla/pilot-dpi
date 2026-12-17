@@ -20,6 +20,24 @@ describe('Configuration', () => {
     expect(lireConfiguration({ ...ENV_VALIDE, SERVIR_WEB: 'true' }).SERVIR_WEB).toBe(true);
   });
 
+  it('cookie sécurisé par défaut en production, désactivable pour un réseau interne en HTTP', () => {
+    expect(lireConfiguration(ENV_VALIDE).COOKIE_SECURISE).toBe(false);
+    expect(lireConfiguration({ ...ENV_VALIDE, NODE_ENV: 'production' }).COOKIE_SECURISE).toBe(true);
+    expect(
+      lireConfiguration({ ...ENV_VALIDE, NODE_ENV: 'production', COOKIE_SECURISE: 'false' })
+        .COOKIE_SECURISE,
+    ).toBe(false);
+    expect(lireConfiguration({ ...ENV_VALIDE, COOKIE_SECURISE: '' }).COOKIE_SECURISE).toBe(false);
+  });
+
+  it('URL_WEB : sinon l’adresse publique fournie par Render', () => {
+    const render = { ...ENV_VALIDE, RENDER_EXTERNAL_URL: 'https://pilot-dpi-test.onrender.com' };
+    expect(lireConfiguration(render).URL_WEB).toBe('https://pilot-dpi-test.onrender.com');
+    expect(lireConfiguration({ ...render, URL_WEB: 'https://pilot.ods.sn' }).URL_WEB).toBe(
+      'https://pilot.ods.sn',
+    );
+  });
+
   it('convertit la durée de session', () => {
     expect(dureeEnMs('8h')).toBe(8 * 3_600_000);
   });

@@ -12,12 +12,26 @@ const booleen = z
 
 const vide = (v: unknown) => (v === '' ? undefined : v);
 
+/** Booléen sans valeur par défaut : `undefined` si la variable est absente ou vide. */
+const booleenOptionnel = z.preprocess(
+  vide,
+  z
+    .enum(['true', 'false', '1', '0'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true' || v === '1')),
+);
+
 /** Variables d'environnement, validées au démarrage : l'API refuse de démarrer sinon. */
 export const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: z.url('DATABASE_URL doit être une URL PostgreSQL'),
   PORT: z.coerce.number().int().positive().default(3000),
   URL_WEB: z.url().default('http://localhost:5173'),
+  /**
+   * Cookie de session réservé à HTTPS. Par défaut : vrai en production. À mettre à false
+   * seulement si la VM est servie en HTTP simple sur le réseau interne (D84).
+   */
+  COOKIE_SECURISE: booleenOptionnel,
   JWT_SECRET: z.string().min(32, 'JWT_SECRET doit contenir au moins 32 caractères'),
   JWT_DUREE: z
     .string()
@@ -42,20 +56,25 @@ export const EnvSchema = z.object({
     .transform((chemin) => resolve(RACINE_DEPOT, chemin)),
 });
 
-export type Configuration = z.infer<typeof EnvSchema>;
+export type Configuration = Omit<z.infer<typeof EnvSchema>, 'COOKIE_SECURISE'> & {
+  COOKIE_SECURISE: boolean;
+};
 
 /** Jeton d'injection de la configuration validée. */
 export const CONFIGURATION = Symbol('CONFIGURATION');
 
 export function lireConfiguration(env: NodeJS.ProcessEnv = process.env): Configuration {
-  const resultat = EnvSchema.safeParse(env);
+  // Sur Render (test), l'adresse publique du service est fournie par RENDER_EXTERNAL_URL
+  const urlWeb = env.URL_WEB || env.RENDER_EXTERNAL_URL;
+  const resultat = EnvSchema.safeParse(urlWeb ? { ...env, URL_WEB: urlWeb } : env);
   if (!resultat.success) {
     const erreurs = resultat.error.issues
       .map((i) => `  - ${i.path.join('.')} : ${i.message}`)
       .join('\n');
     throw new Error(`Configuration invalide :\n${erreurs}`);
   }
-  return resultat.data;
+  const { COOKIE_SECURISE, ...reste } = resultat.data;
+  return { ...reste, COOKIE_SECURISE: COOKIE_SECURISE ?? reste.NODE_ENV === 'production' };
 }
 
 /** Durée « 8h » → millisecondes (durée du cookie de session). */

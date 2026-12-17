@@ -22,12 +22,17 @@ import {
 } from '../src/generated/prisma/client.js';
 
 chargerEnv();
-if (process.env.NODE_ENV === 'production') {
+// Interdit en production, sauf sur l'environnement de test Render (DONNEES_FICTIVES=true, D85)
+if (process.env.NODE_ENV === 'production' && process.env.DONNEES_FICTIVES !== 'true') {
   throw new Error('Le seed fictif est interdit en production.');
 }
 
 export const MOT_DE_PASSE_DEV = 'Pilot-Dpi-2026';
+// Sur un environnement exposé (Render), un mot de passe propre à l'environnement
+const MOT_DE_PASSE = process.env.SEED_MOT_DE_PASSE || MOT_DE_PASSE_DEV;
 const SANS_PROJETS = process.argv.includes('--sans-projets');
+// Ne fait rien si la base contient déjà des utilisateurs (démarrage du service de test)
+const SI_VIDE = process.argv.includes('--si-vide');
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
@@ -126,8 +131,12 @@ function enTantQue<T>(auteurId: string, travail: (tx: Prisma.TransactionClient) 
 }
 
 async function main(): Promise<void> {
+  if (SI_VIDE && (await prisma.utilisateur.count()) > 0) {
+    console.log('Base déjà remplie : seed ignoré.');
+    return;
+  }
   await viderBase();
-  const empreinte = await hash(MOT_DE_PASSE_DEV);
+  const empreinte = await hash(MOT_DE_PASSE);
 
   const utilisateurs: Utilisateur[] = [];
   for (const [prenom, nom, role] of UTILISATEURS) {
@@ -416,7 +425,11 @@ async function main(): Promise<void> {
     },
   });
   console.log(`✓ Réunion n° ${prochaine.numero} planifiée le 17 déc. 2026, prête à ouvrir`);
-  console.log(`\nComptes : prenom.nom@pilot-dpi.test — mot de passe : ${MOT_DE_PASSE_DEV}`);
+  console.log(
+    `\nComptes : prenom.nom@pilot-dpi.test — mot de passe : ${
+      process.env.SEED_MOT_DE_PASSE ? 'celui de SEED_MOT_DE_PASSE' : MOT_DE_PASSE_DEV
+    }`,
+  );
   console.log('Coordinateur : mariama.diouf@pilot-dpi.test');
 }
 

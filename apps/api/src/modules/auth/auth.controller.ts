@@ -32,7 +32,7 @@ export class AuthController {
     return {
       httpOnly: true,
       sameSite: 'lax',
-      secure: this.config.NODE_ENV === 'production',
+      secure: this.config.COOKIE_SECURISE,
       path: '/',
     };
   }

@@ -1,0 +1,16 @@
+# Contexte de build Docker : le code, sans dépendances, builds ni données
+**/node_modules
+**/dist
+**/generated
+**/*.tsbuildinfo
+**/coverage
+.git
+.husky/_
+.env
+.env.*
+!.env.example
+donnees/
+donnees-reelles/
+test-results/
+playwright-report/
+docs/
