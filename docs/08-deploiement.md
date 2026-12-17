@@ -12,14 +12,18 @@
 
 **Ce choix ne concerne que l'environnement de test.** La production reste sur la VM interne d'ODS avec `docker-compose.yml` (Nginx sert le web et relaie `/api` vers l'API).
 
-### Environnement de test sur Render (à mettre en place à l'étape 6)
+### Environnement de test sur Render
 
-- **Web Service** Node : build `pnpm install && pnpm build`, démarrage `prisma migrate deploy` puis `node apps/api/dist/main.js`.
-- En test seulement, l'API sert `apps/web/dist` quand `SERVIR_WEB=true` (dossier modifiable par `DOSSIER_WEB`) ; toutes les routes `GET` hors `/api` renvoient `index.html`. Prêt depuis l'étape 1 (D41). En production, cette option reste désactivée.
-- **PostgreSQL Render** : `DATABASE_URL` fournie par Render. Le script `contraintes_et_historique.sql` s'applique par les migrations, comme ailleurs.
-- `VITE_URL_API=/api/v1` (même origine), `URL_WEB` = URL du service Render.
-- E-mails : pas d'envoi réel vers l'extérieur ; SMTP de test ou envoi désactivé.
-- Données **fictives uniquement** (seed).
+Décrit par `render.yaml` (Blueprint) à la racine du dépôt :
+
+- **Web Service Docker** construit depuis `docker/api.Dockerfile`. Render construit la **dernière étape** du Dockerfile, `test-render` (Render ne permet pas de choisir une cible) : l'API, le build du web servi par l'API (`SERVIR_WEB=true`, D41) et Chromium pour les PDF.
+- Au démarrage : `prisma migrate deploy`, puis `seed --si-vide` (données fictives **seulement si la base n'a encore aucun utilisateur**), puis l'API.
+- **PostgreSQL Render** 16 : `DATABASE_URL` fournie par Render.
+- `NODE_ENV=production` (cookie `Secure`, Render est en HTTPS) avec `DONNEES_FICTIVES=true`, qui autorise le seed fictif sur cet environnement et nulle part ailleurs (D85).
+- `JWT_SECRET` et `SEED_MOT_DE_PASSE` (mot de passe des comptes fictifs) sont générés par Render et lisibles dans son tableau de bord : le mot de passe de développement n'est pas utilisé sur une adresse publique.
+- `URL_WEB` = adresse du service Render, à renseigner après sa création.
+- E-mails : pas de `SMTP_HOTE`, donc aucun envoi vers l'extérieur ; les notifications restent visibles dans Administration · Notifications (D73).
+- Données **fictives uniquement**.
 
 **Règle absolue :** aucune donnée réelle (noms de clients, budgets, comptes rendus) hors des serveurs d'ODS.
 
@@ -64,36 +68,18 @@ L'API refuse de démarrer si une variable obligatoire manque ou est invalide (va
 
 ## Production : Docker Compose
 
-```yaml
-# docker-compose.yml (à finaliser à l'étape 6)
-services:
-  postgres:
-    image: postgres:16
-    volumes: [donnees-postgres:/var/lib/postgresql/data]
-    environment: { POSTGRES_DB: pilot_dpi, POSTGRES_USER: pilot, POSTGRES_PASSWORD: ${POSTGRES_MOT_DE_PASSE} }
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U pilot"], interval: 10s }
-    restart: unless-stopped
+Fichiers : `docker-compose.yml`, `docker/api.Dockerfile` (cible `production`), `docker/web.Dockerfile`, `docker/nginx.conf`, `.env.production.example`.
 
-  api:
-    build: { context: ., dockerfile: docker/api.Dockerfile }   # Node + Chromium (Puppeteer)
-    env_file: .env
-    depends_on: { postgres: { condition: service_healthy } }
-    volumes: [fichiers:/donnees/fichiers]
-    command: sh -c "npx prisma migrate deploy && node dist/main.js"
-    restart: unless-stopped
+| Service | Image | Rôle |
+|---|---|---|
+| `postgres` | `postgres:16` | Base, volume `donnees-postgres`, aucun port publié |
+| `api` | `docker/api.Dockerfile`, cible `production` : Node 24, dépendances de production, Chromium du système pour les PDF | Applique les migrations (`prisma migrate deploy`) à chaque démarrage, puis démarre ; volume `fichiers` pour les PDF ; aucun port publié |
+| `web` | `docker/web.Dockerfile` : build Vite puis Nginx | Sert le web et relaie `/api` vers `api:3000` ; seul port publié (`PORT_WEB`, 80 par défaut) |
 
-  web:
-    build: { context: ., dockerfile: docker/web.Dockerfile }   # build Vite puis Nginx
-    ports: ["80:80"]                                           # Nginx sert le web et relaie /api vers api:3000
-    depends_on: [api]
-    restart: unless-stopped
-
-volumes: { donnees-postgres: {}, fichiers: {} }
-```
-
-- Les migrations s'appliquent automatiquement au démarrage de l'API (`prisma migrate deploy`).
-- Nginx sert le front et relaie `/api` vers l'API : une seule origine, donc pas de problème de CORS ni de cookies en production.
-- HTTPS : assuré par le reverse proxy ou le certificat existant de l'infrastructure ODS (à voir avec le responsable).
+- `DATABASE_URL` est construite par `docker-compose.yml` à partir de `POSTGRES_MOT_DE_PASSE` ; les autres variables viennent de `.env` (modèle `.env.production.example`).
+- Nginx sert le front et relaie `/api` : une seule origine, donc pas de CORS ni de cookies inter-domaines.
+- HTTPS : assuré par le reverse proxy ou le certificat de l'infrastructure ODS. Le cookie de session est réservé à HTTPS en production ; si la VM est servie en HTTP simple sur le réseau interne, mettre `COOKIE_SECURISE=false` (D84).
+- L'API n'a pas de port publié ; son état se lit par `docker compose ps` (contrôle de santé sur `/api/v1/sante`).
 
 ## Sauvegarde
 

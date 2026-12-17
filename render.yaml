@@ -1,0 +1,45 @@
+# =============================================================================
+#  PILOT DPI — environnement de TEST sur Render (D30), données fictives seulement
+#  Un Web Service Docker (l'API sert aussi le web) + une base PostgreSQL Render.
+#  La production n'est pas ici : docker-compose.yml sur la VM d'ODS.
+# =============================================================================
+services:
+  - type: web
+    name: pilot-dpi-test
+    runtime: docker
+    dockerfilePath: ./docker/api.Dockerfile
+    dockerContext: .
+    # Render construit la dernière étape du Dockerfile : `test-render` (API + web + seed fictif)
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /api/v1/sante
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pilot-dpi-test-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      # Mot de passe des comptes fictifs : lisible dans le tableau de bord Render
+      - key: SEED_MOT_DE_PASSE
+        generateValue: true
+      - key: URL_WEB
+        sync: false
+      - key: SWAGGER_ACTIF
+        value: 'false'
+      - key: FUSEAU_HORAIRE
+        value: Africa/Dakar
+      # Pas d'envoi d'e-mail réel depuis le test : sans SMTP_HOTE, les notifications
+      # restent visibles dans Administration · Notifications (D73)
+      - key: STOCKAGE_DOSSIER
+        value: /donnees/fichiers
+
+databases:
+  - name: pilot-dpi-test-db
+    databaseName: pilot_dpi
+    user: pilot
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: '16'
