@@ -7,6 +7,7 @@ import { PrismaModule } from './commun/prisma/prisma.module.js';
 import { HorlogeModule } from './commun/temps/horloge.js';
 import { ConfigurationModule } from './config/configuration.module.js';
 import { ActionsModule } from './modules/actions/actions.module.js';
+import { AlertesModule } from './modules/alertes/alertes.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BlocagesModule } from './modules/blocages/blocages.module.js';
 import { ClientsModule } from './modules/clients/clients.module.js';
@@ -18,6 +19,7 @@ import { ParametresModule } from './modules/parametres/parametres.module.js';
 import { ProjetsModule } from './modules/projets/projets.module.js';
 import { ReunionsModule } from './modules/reunions/reunions.module.js';
 import { SanteModule } from './modules/sante/sante.module.js';
+import { TableauDeBordModule } from './modules/tableau-de-bord/tableau-de-bord.module.js';
 import { UtilisateursModule } from './modules/utilisateurs/utilisateurs.module.js';
 
 @Module({
@@ -44,6 +46,8 @@ import { UtilisateursModule } from './modules/utilisateurs/utilisateurs.module.j
     ReunionsModule,
     HistoriqueModule,
     ImportExportModule,
+    AlertesModule,
+    TableauDeBordModule,
     NotificationsModule,
     ComptesRendusModule,
   ],

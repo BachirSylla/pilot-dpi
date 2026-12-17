@@ -78,6 +78,7 @@ const seance: SeanceReunion = {
     reunionPrecedente: { numero: 23, date: '2026-12-03T10:00:00.000Z' },
     participants: [
       { ...awa, presence: 'PRESENT' },
+      { id: 'u-aminata', prenom: 'Aminata', nom: 'Ba', presence: 'PRESENT' },
       { ...moussa, presence: 'EXCUSE' },
       { id: 'u-khady', prenom: 'Khady', nom: 'Ndiaye', presence: 'ABSENT' },
     ],
@@ -180,10 +181,10 @@ describe('Contenu du compte rendu (F4)', () => {
     expect(ContenuCompteRenduSchema.safeParse(contenu).success).toBe(true);
   });
 
-  it('en-tête : animateur, présents, absents et excusés', () => {
+  it('en-tête : animateur, présents (ordre alphabétique), absents et excusés', () => {
     expect(contenu.reunion).toMatchObject({ numero: 24, animateur: 'Mariama DIOUF' });
     expect(contenu.presences).toEqual({
-      presents: ['Awa DIALLO'],
+      presents: ['Aminata BA', 'Awa DIALLO'],
       absents: ['Khady NDIAYE'],
       excuses: ['Moussa SARR'],
     });
@@ -251,6 +252,15 @@ describe('Gabarit HTML du compte rendu (D23)', () => {
     const positions = titres.map((t) => html.indexOf(`</span>${t}`));
     expect(positions.every((p) => p > 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  it('présents en liste à colonnes, un nom par ligne, par ordre alphabétique', () => {
+    const noms = ['Awa DIALLO', 'Pape MBAYE', 'Moussa SARR', 'Khady NDIAYE'];
+    const rendu = rendreCompteRendu(
+      { ...contenu, presences: { ...contenu.presences, presents: noms } },
+      { statut: 'BROUILLON', version: 1, pourPdf: false, genereLe: '2026-12-17T11:30:00.000Z' },
+    );
+    expect(rendu).toContain(`<ul class="noms">${noms.map((n) => `<li>${n}</li>`).join('')}</ul>`);
   });
 
   it('échappe le texte saisi et signale le brouillon', () => {

@@ -79,6 +79,9 @@ export type StatutCompteRendu = (typeof STATUTS_COMPTE_RENDU)[number];
 export type CanalNotification = (typeof CANAUX_NOTIFICATION)[number];
 export type TypeNotification = (typeof TYPES_NOTIFICATION)[number];
 export type StatutNotification = (typeof STATUTS_NOTIFICATION)[number];
+export type TypeAlerte = (typeof TYPES_ALERTE)[number];
+export type NiveauAlerte = (typeof NIVEAUX_ALERTE)[number];
+export type StatutAlerte = (typeof STATUTS_ALERTE)[number];
 
 export const ENUMERATIONS = {
   Role: ROLES,

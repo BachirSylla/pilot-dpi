@@ -62,7 +62,7 @@ Notes Prisma 7 :
 ### Automatisation
 | Table | Rôle |
 |---|---|
-| `Alerte` | Calculée par les tâches planifiées. `cle` + index partiel : une seule alerte `ACTIVE` par sujet. |
+| `Alerte` | Calculée par les tâches planifiées. `cle` + index partiel : une seule alerte `ACTIVE` par sujet. `motif`, `ignoreeAt`, `ignoreeParId` quand le coordinateur l'ignore (motif obligatoire, CHECK) ; `critiqueAt` date son passage au niveau critique (D75). |
 | `Notification` | File d'envoi : canal, statut, tentatives, erreur |
 
 ### Traçabilité

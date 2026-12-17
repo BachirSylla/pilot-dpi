@@ -88,6 +88,16 @@ Les seuils sont lus dans `Parametre` à chaque exécution.
 
 « Aujourd'hui » s'entend dans le fuseau `Africa/Dakar`.
 
+Message de `DATE_DEPASSEE` quand la météo est `VERT` : « Fin prévue dépassée de N j, mais au vert : date ou météo à mettre à jour » (l'une des deux informations est fausse). Sinon : « Fin prévue le …, dépassée ».
+
+**RG-28 — Ordre de « À regarder en premier » (tableau de bord).** Quatre groupes, dans cet ordre :
+1. projets `ROUGE` : d'abord ceux passés au rouge depuis la dernière réunion clôturée, puis les autres ;
+2. projets avec une alerte `CRITIQUE` (par exemple date dépassée) ;
+3. projets `ORANGE`, reculs d'avancement depuis la dernière réunion et autres alertes ;
+4. actions en retard, les plus en retard d'abord.
+
+Dans chaque groupe, le plus ancien problème en premier : date de fin prévue pour une date dépassée, date de détection pour une autre alerte, dernière mise à jour de la fiche pour un passage au rouge, une météo orange ou un recul. Les fiches pas à jour n'y figurent pas : le bandeau de la prochaine réunion les porte.
+
 ---
 
 ## 5. Notifications

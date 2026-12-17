@@ -36,3 +36,8 @@ export interface FileNotifications {
   /** Les 200 plus récentes du statut demandé (toutes si aucun) */
   notifications: NotificationResume[];
 }
+
+/** « Relancer les retardataires » : nombre de personnes à qui le rappel part. */
+export interface ResultatRelanceFiches {
+  personnes: number;
+}

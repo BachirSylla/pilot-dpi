@@ -91,6 +91,9 @@ strong,b{font-weight:600}
 .etat.brouillon{background:${c('--meteo-orange-fond')};color:${c('--meteo-orange-texte')}}
 .sous-titre{margin-top:6px;font-size:11pt;color:${c('--couleur-texte-doux')}}
 .grille{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 24px;margin-top:14px}
+.grille .large{grid-column:1/-1}
+ul.noms{margin:2px 0 0;padding:0;list-style:none;columns:3;column-gap:24px}
+ul.noms li{break-inside:avoid;padding:1px 0}
 .chiffres{display:flex;gap:10px;flex-wrap:wrap}
 .chiffre{flex:1 1 0;min-width:96px;border:1px solid ${c('--couleur-bordure')};border-radius:10px;padding:8px 12px}
 .chiffre .valeur{font-family:${POLICE_TITRE};font-size:18pt;font-weight:600;line-height:1.2}
@@ -138,6 +141,12 @@ function section(numero: number, titre: string, corps: string): string {
 
 function liste(noms: string[]): string {
   return noms.length ? noms.map(e).join(', ') : '<span class="faible">—</span>';
+}
+
+/** Liste en colonnes (une personne par ligne), lisible même à 20 participants ou plus. */
+function listeEnColonnes(noms: string[]): string {
+  if (!noms.length) return '<span class="faible">—</span>';
+  return `<ul class="noms">${noms.map((nom) => `<li>${e(nom)}</li>`).join('')}</ul>`;
 }
 
 function mouvement(p: ProjetCR): string {
@@ -252,7 +261,7 @@ export function rendreCompteRendu(contenu: ContenuCompteRendu, options: OptionsR
       `<div class="grille">
         <div><div class="legende">Animation</div>${e(reunion.animateur)}</div>
         <div><div class="legende">Secrétariat</div>${reunion.secretaire ? e(reunion.secretaire) : '<span class="faible">—</span>'}</div>
-        <div><div class="legende">Présents (${presences.presents.length})</div>${liste(presences.presents)}</div>
+        <div class="large"><div class="legende">Présents (${presences.presents.length})</div>${listeEnColonnes(presences.presents)}</div>
         <div><div class="legende">Excusés (${presences.excuses.length})</div>${liste(presences.excuses)}</div>
         <div><div class="legende">Absents (${presences.absents.length})</div>${liste(presences.absents)}</div>
       </div>${contenu.introduction ? `<p style="margin-top:14px">${paragraphes(contenu.introduction)}</p>` : ''}`,

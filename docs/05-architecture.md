@@ -72,7 +72,7 @@ pilot-dpi/
 | `reunions` | Planification, séance, points, décisions, participants, clôture, delta | `reunions`, `participations_reunion`, `points_projet_reunion`, `points_divers`, `snapshots_projet`, `decisions` |
 | `actions` | Actions et leur cycle de vie | `actions` |
 | `comptes-rendus` | Construction du contenu, rendu HTML et PDF, versions | `comptes_rendus` |
-| `alertes` | Calcul horaire, résolution, ignorer | `alertes` |
+| `alertes` | Calcul horaire et après chaque changement, résolution, ignorer (D76) | `alertes` |
 | `notifications` | File, envoi, canaux, gabarits d'e-mails | `notifications` |
 | `historique` | Lecture seule, libellés lisibles | `historique` (lecture seule) |
 | `import-export` | Lecture et écriture des fichiers Excel, aperçu, confirmation | — (passe par les services des autres modules) |
@@ -104,7 +104,7 @@ Ils passent par `@nestjs/event-emitter`. Ils servent à **découpler** : le modu
 | ~~`compte-rendu.diffuse`~~ | comptes-rendus | remplacé par un appel direct au service des notifications, dans la transaction de diffusion (D69) |
 | `projet.mis-a-jour` | projets | alertes (recalcul ciblé du projet) |
 | `action.creee`, `action.statut-change` | actions | alertes |
-| `alerte.critique-creee` | alertes | notifications (récapitulatif quotidien) |
+| ~~`alerte.critique-creee`~~ | alertes | remplacé par un appel direct à 8 h (D77) |
 
 Les écouteurs ne doivent jamais faire échouer l'émetteur : erreurs capturées et journalisées.
 

@@ -1,5 +1,6 @@
 import { formaterDate, formaterDateLongue, formaterHeure } from '../../commun/documents/formats.js';
 import { c, echapper as e, paragraphes } from '../../commun/documents/jetons.js';
+import { LIBELLES_TYPE_ALERTE, type TypeAlerte } from '@pilot-dpi/contrats';
 
 /**
  * Gabarits des e-mails (F8) : HTML simple, en tableaux et styles en ligne pour les
@@ -162,6 +163,34 @@ export function gabaritCompteRendu(donnees: {
       avant: `Bonjour ${e(donnees.prenom)},<br><br>${correction ? 'Une version corrigée du compte rendu' : 'Le compte rendu'} de la réunion du ${e(formaterDateLongue(donnees.date))} est disponible. Vous le trouverez en pièce jointe (${e(donnees.nomFichier)}) et dans l’application.`,
       bouton: { libelle: 'Lire le compte rendu', url: donnees.lien },
       apres: 'Vos nouvelles actions sont aussi dans « Mes actions ».',
+    }),
+  };
+}
+
+export function gabaritAlertes(donnees: {
+  prenom: string;
+  alertes: { type: TypeAlerte; message: string; projet: string | null; action: string | null }[];
+  lien: string;
+}): EmailRendu {
+  const n = donnees.alertes.length;
+  const sujet = `${n} nouvelle${n > 1 ? 's' : ''} alerte${n > 1 ? 's' : ''} critique${n > 1 ? 's' : ''}`;
+  return {
+    sujet,
+    contenu: miseEnPage({
+      titre: sujet,
+      avant: `Bonjour ${e(donnees.prenom)},<br><br>Depuis hier, ${n > 1 ? 'ces alertes sont passées' : 'cette alerte est passée'} au niveau critique :`,
+      corps: tableau(
+        donnees.alertes.map((a) =>
+          ligne(
+            `${a.projet ? `${code(a.projet)} ` : ''}${e(a.action ?? LIBELLES_TYPE_ALERTE[a.type])}`,
+            e(a.message),
+            c('--meteo-rouge-texte'),
+          ),
+        ),
+      ),
+      bouton: { libelle: 'Voir les alertes', url: donnees.lien },
+      apres:
+        'Une alerte se résout d’elle-même quand sa cause disparaît. Vous pouvez aussi l’ignorer en donnant un motif.',
     }),
   };
 }

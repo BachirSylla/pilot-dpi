@@ -15,7 +15,7 @@ import type {
   UtilisateurResume,
 } from '@pilot-dpi/contrats';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { appelApi, chaineRequete } from '../../lib/api.ts';
+import { appelApi, chaineRequete, URL_API } from '../../lib/api.ts';
 
 export interface FiltresListe {
   recherche?: string;
@@ -27,6 +27,14 @@ export interface FiltresListe {
   tri?: string;
   page?: number;
   taille?: number;
+}
+
+/** Export Excel de la liste (F10) : mêmes filtres et même tri, sans la pagination. */
+export function urlExport(params: URLSearchParams): string {
+  const filtres = new URLSearchParams(params);
+  filtres.delete('page');
+  const requete = filtres.toString();
+  return `${URL_API}/export/projets${requete ? `?${requete}` : ''}`;
 }
 
 export function useProjets(filtres: FiltresListe) {

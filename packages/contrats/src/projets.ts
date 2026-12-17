@@ -340,6 +340,8 @@ export interface ProjetResume {
   avancement: number;
   dateDebut: string | null;
   dateFinPrevue: string | null;
+  /** « Commentaire / fait marquant » du fichier Excel */
+  faitMarquant: string | null;
   derniereMiseAJour: string | null;
   responsables: ResponsableProjet[];
   /** Fiche validée depuis la dernière réunion clôturée */

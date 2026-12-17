@@ -239,6 +239,7 @@ model Utilisateur {
   comptesRendusDiffuses CompteRendu[]
   notifications         Notification[]
   modifications         Historique[]
+  alertesIgnorees       Alerte[]               @relation("AlerteIgnoreePar")
 
   @@map("utilisateurs")
 }
@@ -590,19 +591,26 @@ model CompteRendu {
 /// Créée par les tâches planifiées. `cle` empêche les doublons :
 /// une seule alerte ACTIVE par clé (index partiel), ex. "DATE_DEPASSEE:<projetId>".
 model Alerte {
-  id         String       @id @default(uuid()) @db.Uuid
-  type       TypeAlerte
-  niveau     NiveauAlerte @default(ATTENTION)
-  cle        String
-  message    String
-  projetId   String?      @map("projet_id") @db.Uuid
-  actionId   String?      @map("action_id") @db.Uuid
-  statut     StatutAlerte @default(ACTIVE)
-  detecteeAt DateTime     @default(now()) @map("detectee_at")
-  resolueAt  DateTime?    @map("resolue_at")
+  id           String       @id @default(uuid()) @db.Uuid
+  type         TypeAlerte
+  niveau       NiveauAlerte @default(ATTENTION)
+  cle          String
+  message      String
+  projetId     String?      @map("projet_id") @db.Uuid
+  actionId     String?      @map("action_id") @db.Uuid
+  statut       StatutAlerte @default(ACTIVE)
+  detecteeAt   DateTime     @default(now()) @map("detectee_at")
+  /// Passage au niveau CRITIQUE (à la détection ou par aggravation) : sert au récapitulatif quotidien
+  critiqueAt   DateTime?    @map("critique_at")
+  resolueAt    DateTime?    @map("resolue_at")
+  /// « Ignorer avec motif » (coordinateur) : motif obligatoire si IGNOREE (CHECK)
+  motif        String?
+  ignoreeAt    DateTime?    @map("ignoree_at")
+  ignoreeParId String?      @map("ignoree_par_id") @db.Uuid
 
-  projet Projet? @relation(fields: [projetId], references: [id], onDelete: Cascade)
-  action Action? @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  projet     Projet?      @relation(fields: [projetId], references: [id], onDelete: Cascade)
+  action     Action?      @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  ignoreePar Utilisateur? @relation("AlerteIgnoreePar", fields: [ignoreeParId], references: [id], onDelete: SetNull)
 
   @@unique([cle], map: "ux_alertes_cle_active", where: { statut: "ACTIVE" })
   @@index([statut, type])

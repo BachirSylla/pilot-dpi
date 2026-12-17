@@ -16,6 +16,7 @@ const Utilisateurs = lazy(() => import('../features/utilisateurs/pages/Utilisate
 const MesActions = lazy(() => import('../features/actions/pages/MesActions.tsx'));
 const CompteRendu = lazy(() => import('../features/comptes-rendus/pages/CompteRendu.tsx'));
 const Notifications = lazy(() => import('../features/notifications/pages/Notifications.tsx'));
+const Alertes = lazy(() => import('../features/alertes/pages/Alertes.tsx'));
 
 export const routes: RouteObject[] = [
   { path: '/connexion', element: <Connexion /> },
@@ -49,6 +50,7 @@ export const routes: RouteObject[] = [
       { path: 'reunions', element: <Reunions /> },
       { path: 'reunions/:numero/compte-rendu', element: <CompteRendu /> },
       { path: 'mes-actions', element: <MesActions /> },
+      { path: 'alertes', element: <Alertes /> },
       { path: 'mot-de-passe', element: <ChangerMotDePasse /> },
       {
         path: 'administration/utilisateurs',

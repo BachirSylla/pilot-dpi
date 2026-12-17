@@ -92,6 +92,7 @@ export function versProjetResume(p: ProjetAvecResume, contexte: ContexteLecture)
     avancement: p.avancement,
     dateDebut: jour(p.dateDebut),
     dateFinPrevue: jour(p.dateFinPrevue),
+    faitMarquant: p.faitMarquant,
     derniereMiseAJour: p.derniereMiseAJour?.toISOString() ?? null,
     responsables,
     ficheAJour: estFicheAJour(p.derniereMiseAJour, contexte.derniereCloture),

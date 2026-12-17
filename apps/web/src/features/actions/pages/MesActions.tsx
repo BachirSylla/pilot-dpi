@@ -6,7 +6,7 @@ import {
   type StatutAction,
 } from '@pilot-dpi/contrats';
 import { type FormEvent, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { EtatErreur, EtatVide, SqueletteListe } from '../../../components/Etats.tsx';
 import { SectionCarte } from '../../../components/SectionCarte.tsx';
 import { PlaqueCode } from '../../../components/signature/index.ts';
@@ -28,7 +28,10 @@ import { useActions, useModifierAction } from '../api.ts';
 export default function MesActions() {
   const peutTout = usePeut('voirToutesLesActions');
   const { data: moi } = useMoi();
-  const [toutes, setToutes] = useState(false);
+  // `?vue=toutes` : lien « Actions en retard » du tableau de bord (coordinateur)
+  const [params] = useSearchParams();
+  const [choixToutes, setToutes] = useState(params.get('vue') === 'toutes');
+  const toutes = choixToutes && peutTout;
   const [responsable, setResponsable] = useState('');
   const { data: utilisateurs = [] } = useUtilisateurs();
   const filtre = toutes ? responsable || undefined : 'moi';

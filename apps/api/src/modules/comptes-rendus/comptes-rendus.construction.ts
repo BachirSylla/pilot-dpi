@@ -42,7 +42,11 @@ export function construireContenu({
 }: DonneesCompteRendu): ContenuCompteRendu {
   const { reunion, projets } = seance;
   const nomsParPresence = (presence: string) =>
-    reunion.participants.filter((p) => p.presence === presence).map(nomComplet);
+    reunion.participants
+      .filter((p) => p.presence === presence)
+      // Ordre alphabétique des noms : on retrouve vite quelqu'un dans une longue liste
+      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr') || a.prenom.localeCompare(b.prenom, 'fr'))
+      .map(nomComplet);
 
   const parMeteo = { VERT: 0, ORANGE: 0, ROUGE: 0, SANS: 0 };
   const parStatut = Object.fromEntries(STATUTS_PROJET.map((s) => [s, 0])) as Record<

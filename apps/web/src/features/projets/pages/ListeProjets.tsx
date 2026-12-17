@@ -13,6 +13,7 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  Download,
   Search,
   Upload,
   X,
@@ -43,7 +44,7 @@ import {
 import { formaterDate, formaterMontant, formaterRelatif } from '../../../lib/formats.ts';
 import { cn } from '../../../lib/utils.ts';
 import { usePeut } from '../../auth/usePeut.ts';
-import { useClients, useProjets, useUtilisateurs } from '../api.ts';
+import { urlExport, useClients, useProjets, useUtilisateurs } from '../api.ts';
 import { BadgeStatut, IndicateurFiche } from '../composants/Badges.tsx';
 import { ecartJours } from '../mouvement.ts';
 
@@ -189,11 +190,22 @@ export default function ListeProjets() {
             </p>
           )}
         </div>
-        {importer && (
-          <Link to="/administration" className={variantesBouton({ variante: 'contour' })}>
-            <Upload aria-hidden /> Importer
-          </Link>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {/* Export Excel (F10) : les filtres de la liste, au format du fichier actuel */}
+          <a
+            href={urlExport(params)}
+            download
+            className={variantesBouton({ variante: 'contour' })}
+            title="Liste filtrée, au format du fichier « Récapitulatif des projets »"
+          >
+            <Download aria-hidden /> Exporter
+          </a>
+          {importer && (
+            <Link to="/administration" className={variantesBouton({ variante: 'contour' })}>
+              <Upload aria-hidden /> Importer
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Filtres */}
