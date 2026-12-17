@@ -1,4 +1,5 @@
 import type {
+  CreerUtilisateur,
   Desactivation,
   ModifierUtilisateur,
   ResponsabilitesUtilisateur,
@@ -41,5 +42,25 @@ export function useDesactiverUtilisateur() {
     mutationFn: ({ id, ...donnees }: Desactivation & { id: string }) =>
       appelApi<void>(`/utilisateurs/${id}/desactivation`, { methode: 'POST', corps: donnees }),
     onSuccess: rafraichir,
+  });
+}
+
+export function useCreerUtilisateur() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (compte: CreerUtilisateur) =>
+      appelApi<UtilisateurResume>('/utilisateurs', { methode: 'POST', corps: compte }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['utilisateurs'] }),
+  });
+}
+
+/** Mot de passe temporaire : la personne devra le changer à sa prochaine connexion (F9). */
+export function useReinitialiserMotDePasse() {
+  return useMutation({
+    mutationFn: ({ id, motDePasseTemporaire }: { id: string; motDePasseTemporaire: string }) =>
+      appelApi<void>(`/utilisateurs/${id}/reinitialiser-mot-de-passe`, {
+        methode: 'POST',
+        corps: { motDePasseTemporaire },
+      }),
   });
 }

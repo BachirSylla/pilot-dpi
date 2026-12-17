@@ -6,6 +6,7 @@ import {
   type Role,
   type UtilisateurResume,
 } from '@pilot-dpi/contrats';
+import { KeyRound, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { EnTeteAdministration } from '../../../components/EnTeteAdministration.tsx';
 import { EtatErreur, SqueletteListe } from '../../../components/Etats.tsx';
@@ -29,6 +30,7 @@ import { formaterDateCourte, formaterRelatif } from '../../../lib/formats.ts';
 import { useMoi } from '../../auth/api.ts';
 import { useUtilisateurs } from '../../projets/api.ts';
 import { useDesactiverUtilisateur, useModifierUtilisateur, useResponsabilites } from '../api.ts';
+import { NouveauCompte, ReinitialiserMotDePasse } from '../composants/PanneauxCompte.tsx';
 
 /** Administration · Utilisateurs (docs/02-ecrans-et-parcours.md §9). */
 export default function Utilisateurs() {
@@ -36,10 +38,17 @@ export default function Utilisateurs() {
   const { data: moi } = useMoi();
   const modifier = useModifierUtilisateur();
   const [aDesactiver, setADesactiver] = useState<UtilisateurResume | null>(null);
+  const [aReinitialiser, setAReinitialiser] = useState<UtilisateurResume | null>(null);
+  const [creation, setCreation] = useState(false);
 
   return (
     <div className="flex flex-col gap-4">
       <EnTeteAdministration />
+      <div className="flex justify-end">
+        <Button onClick={() => setCreation(true)}>
+          <UserPlus aria-hidden /> Nouveau compte
+        </Button>
+      </div>
       {modifier.isError && <Alert variante="erreur">{messageErreur(modifier.error)}</Alert>}
       {isPending ? (
         <SqueletteListe lignes={6} />
@@ -87,7 +96,19 @@ export default function Utilisateurs() {
                     <TableCell className="text-s text-texte-doux">
                       {u.derniereConnexion ? formaterRelatif(u.derniereConnexion) : 'Jamais'}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right whitespace-nowrap">
+                      {u.actif && !soiMeme && (
+                        <Button
+                          taille="icone"
+                          variante="fantome"
+                          className="mr-1 align-middle"
+                          aria-label={`Réinitialiser le mot de passe de ${nomComplet(u)}`}
+                          title="Réinitialiser le mot de passe"
+                          onClick={() => setAReinitialiser(u)}
+                        >
+                          <KeyRound aria-hidden />
+                        </Button>
+                      )}
                       {soiMeme ? null : u.actif ? (
                         <Button
                           taille="petite"
@@ -113,6 +134,14 @@ export default function Utilisateurs() {
             </TableBody>
           </Table>
         </Card>
+      )}
+      {creation && <NouveauCompte ouvert onFermer={() => setCreation(false)} />}
+      {aReinitialiser && (
+        <ReinitialiserMotDePasse
+          key={aReinitialiser.id}
+          utilisateur={aReinitialiser}
+          onFermer={() => setAReinitialiser(null)}
+        />
       )}
       <Panneau
         ouvert={!!aDesactiver}

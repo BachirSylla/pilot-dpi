@@ -16,6 +16,8 @@ const Utilisateurs = lazy(() => import('../features/utilisateurs/pages/Utilisate
 const MesActions = lazy(() => import('../features/actions/pages/MesActions.tsx'));
 const CompteRendu = lazy(() => import('../features/comptes-rendus/pages/CompteRendu.tsx'));
 const Notifications = lazy(() => import('../features/notifications/pages/Notifications.tsx'));
+const Clients = lazy(() => import('../features/clients/pages/Clients.tsx'));
+const Parametres = lazy(() => import('../features/parametres/pages/Parametres.tsx'));
 const Alertes = lazy(() => import('../features/alertes/pages/Alertes.tsx'));
 
 export const routes: RouteObject[] = [
@@ -65,6 +67,22 @@ export const routes: RouteObject[] = [
         element: (
           <RouteProtegee roles={['COORDINATEUR']}>
             <Notifications />
+          </RouteProtegee>
+        ),
+      },
+      {
+        path: 'administration/clients',
+        element: (
+          <RouteProtegee roles={['COORDINATEUR']}>
+            <Clients />
+          </RouteProtegee>
+        ),
+      },
+      {
+        path: 'administration/parametres',
+        element: (
+          <RouteProtegee roles={['COORDINATEUR']}>
+            <Parametres />
           </RouteProtegee>
         ),
       },

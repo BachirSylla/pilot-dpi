@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Plus,
   Search,
   Upload,
   X,
@@ -45,6 +46,7 @@ import { formaterDate, formaterMontant, formaterRelatif } from '../../../lib/for
 import { cn } from '../../../lib/utils.ts';
 import { usePeut } from '../../auth/usePeut.ts';
 import { urlExport, useClients, useProjets, useUtilisateurs } from '../api.ts';
+import { NouveauProjet } from '../composants/NouveauProjet.tsx';
 import { BadgeStatut, IndicateurFiche } from '../composants/Badges.tsx';
 import { ecartJours } from '../mouvement.ts';
 
@@ -114,6 +116,8 @@ export default function ListeProjets() {
   const [params, setParams] = useSearchParams();
   const voirBudget = usePeut('voirBudget');
   const importer = usePeut('importerProjets');
+  const creer = usePeut('creerProjet');
+  const [creation, setCreation] = useState(false);
   const naviguer = useNavigate();
   const { data: utilisateurs } = useUtilisateurs();
   const { data: clients } = useClients();
@@ -204,6 +208,11 @@ export default function ListeProjets() {
             <Link to="/administration" className={variantesBouton({ variante: 'contour' })}>
               <Upload aria-hidden /> Importer
             </Link>
+          )}
+          {creer && (
+            <Button onClick={() => setCreation(true)}>
+              <Plus aria-hidden /> Nouveau projet
+            </Button>
           )}
         </div>
       </div>
@@ -472,6 +481,7 @@ export default function ListeProjets() {
           </>
         )
       )}
+      {creation && <NouveauProjet ouvert onFermer={() => setCreation(false)} />}
     </div>
   );
 }

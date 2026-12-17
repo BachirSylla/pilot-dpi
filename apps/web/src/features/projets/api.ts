@@ -1,6 +1,7 @@
 import type {
   ClientResume,
   CreerJalon,
+  CreerProjet,
   CreerRisque,
   JalonDetail,
   MajFiche,
@@ -81,6 +82,19 @@ function useRafraichirProjet(code: string) {
     void client.invalidateQueries({ queryKey: ['historique', code] });
     void client.invalidateQueries({ queryKey: ['blocages'] });
   };
+}
+
+/** Création d'un projet par le coordinateur (F1) : le code est attribué par l'API. */
+export function useCreerProjet() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (projet: CreerProjet) =>
+      appelApi<ProjetDetail>('/projets', { methode: 'POST', corps: projet }),
+    onSuccess: (projet) => {
+      client.setQueryData(['projets', 'detail', projet.code], projet);
+      void client.invalidateQueries({ queryKey: ['projets'] });
+    },
+  });
 }
 
 export function useMajFiche(code: string) {
