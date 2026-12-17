@@ -21,7 +21,7 @@ Décrit par `render.yaml` (Blueprint) à la racine du dépôt :
 - **PostgreSQL Render** 16 : `DATABASE_URL` fournie par Render.
 - `NODE_ENV=production` (cookie `Secure`, Render est en HTTPS) avec `DONNEES_FICTIVES=true`, qui autorise le seed fictif sur cet environnement et nulle part ailleurs (D85).
 - `JWT_SECRET` et `SEED_MOT_DE_PASSE` (mot de passe des comptes fictifs) sont générés par Render et lisibles dans son tableau de bord : le mot de passe de développement n'est pas utilisé sur une adresse publique.
-- `URL_WEB` = adresse du service Render, à renseigner après sa création.
+- `URL_WEB` n'est pas à renseigner : l'API prend `RENDER_EXTERNAL_URL`, fourni par Render. Adresse : https://pilot-dpi-test-pa19.onrender.com (offre gratuite : le service s'endort après 15 minutes sans visite, la base gratuite expire le 16/01/2027).
 - E-mails : pas de `SMTP_HOTE`, donc aucun envoi vers l'extérieur ; les notifications restent visibles dans Administration · Notifications (D73).
 - Données **fictives uniquement**.
 

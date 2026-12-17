@@ -2,6 +2,8 @@
 #  PILOT DPI — environnement de TEST sur Render (D30), données fictives seulement
 #  Un Web Service Docker (l'API sert aussi le web) + une base PostgreSQL Render.
 #  La production n'est pas ici : docker-compose.yml sur la VM d'ODS.
+#  Service créé le 17/12/2026 : https://pilot-dpi-test-pa19.onrender.com (le suffixe
+#  -pa19 a été ajouté par Render à la création).
 # =============================================================================
 services:
   - type: web
@@ -24,9 +26,7 @@ services:
       # Mot de passe des comptes fictifs : lisible dans le tableau de bord Render
       - key: SEED_MOT_DE_PASSE
         generateValue: true
-      # Adresse du service (liens des e-mails), connue après la création du service
-      - key: URL_WEB
-        value: https://pilot-dpi-test-pa19.onrender.com
+      # URL_WEB n'est pas nécessaire : l'API prend RENDER_EXTERNAL_URL, fourni par Render
       - key: SWAGGER_ACTIF
         value: 'false'
       - key: FUSEAU_HORAIRE

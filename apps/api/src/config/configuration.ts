@@ -64,7 +64,9 @@ export type Configuration = Omit<z.infer<typeof EnvSchema>, 'COOKIE_SECURISE'> &
 export const CONFIGURATION = Symbol('CONFIGURATION');
 
 export function lireConfiguration(env: NodeJS.ProcessEnv = process.env): Configuration {
-  const resultat = EnvSchema.safeParse(env);
+  // Sur Render (test), l'adresse publique du service est fournie par RENDER_EXTERNAL_URL
+  const urlWeb = env.URL_WEB || env.RENDER_EXTERNAL_URL;
+  const resultat = EnvSchema.safeParse(urlWeb ? { ...env, URL_WEB: urlWeb } : env);
   if (!resultat.success) {
     const erreurs = resultat.error.issues
       .map((i) => `  - ${i.path.join('.')} : ${i.message}`)

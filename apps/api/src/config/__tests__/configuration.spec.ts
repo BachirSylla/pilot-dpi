@@ -30,6 +30,14 @@ describe('Configuration', () => {
     expect(lireConfiguration({ ...ENV_VALIDE, COOKIE_SECURISE: '' }).COOKIE_SECURISE).toBe(false);
   });
 
+  it('URL_WEB : sinon l’adresse publique fournie par Render', () => {
+    const render = { ...ENV_VALIDE, RENDER_EXTERNAL_URL: 'https://pilot-dpi-test.onrender.com' };
+    expect(lireConfiguration(render).URL_WEB).toBe('https://pilot-dpi-test.onrender.com');
+    expect(lireConfiguration({ ...render, URL_WEB: 'https://pilot.ods.sn' }).URL_WEB).toBe(
+      'https://pilot.ods.sn',
+    );
+  });
+
   it('convertit la durée de session', () => {
     expect(dureeEnMs('8h')).toBe(8 * 3_600_000);
   });
